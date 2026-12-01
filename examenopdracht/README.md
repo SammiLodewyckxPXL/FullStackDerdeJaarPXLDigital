@@ -315,9 +315,9 @@ Delivery          PATCH             `/api/deliveries/{id}/status`   Leveringssta
 aanpassen
 ---
 
-Dit zijn voorgestelde paden. De request- en response-DTO's,
-validatieregels en foutstructuren worden verder uitgewerkt in het
-API-contract.
+Deze paden zijn definitief vastgelegd in
+[`API-CONTRACT.md`](./API-CONTRACT.md). Het contract bevat ook de
+request- en response-DTO's, validatieregels en foutstructuren.
 
 ## 8\. Foutafhandeling en betrouwbaarheid
 
@@ -375,4 +375,23 @@ tegenover de opdrachtbeschrijving.
 `order.cancelled` vastleggen.
 * De C4 Level 2-containerdiagrammen en de flows controleren voordat de
 services worden geïmplementeerd.
+
+## Backend starten met Docker Compose
+
+Start vanuit de map `examenopdracht/backend`:
+
+```powershell
+docker compose up --build
+```
+
+Dit bouwt en start de Gateway, alle services, vier afzonderlijke
+PostgreSQL-databases en RabbitMQ. De API Gateway is bereikbaar op
+`http://localhost:8080`; Eureka op `http://localhost:8761` en de
+RabbitMQ-beheerpagina op `http://localhost:15672`.
+
+Voor lokaal gebruik gebruikt Compose tijdelijke RabbitMQ-inloggegevens
+en PostgreSQL trust-authenticatie binnen het interne Docker-netwerk.
+Gebruik deze configuratie niet voor productie. Pas de RabbitMQ-waarden
+aan via `RABBITMQ_USERNAME` en `RABBITMQ_PASSWORD` indien nodig.
+`docker compose down` stopt de containers maar behoudt de databasevolumes.
 

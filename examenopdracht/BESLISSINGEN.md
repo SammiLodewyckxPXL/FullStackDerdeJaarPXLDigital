@@ -8,3 +8,7 @@
 - **Waarom:** Hierdoor blijven de services onafhankelijker, beter onderhoudbaar en kunnen ze afzonderlijk aangepast en uitgebreid worden.
 - **Extra keuze:** Notification krijgt geen eigen databank, omdat deze service enkel meldingen verstuurt en geen eigen bedrijfsgegevens moet bewaren.
 
+## Week 2 
+
+- Niets gedaan.
+
