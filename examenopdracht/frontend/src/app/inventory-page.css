@@ -1,0 +1,47 @@
+.inventory-table {
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.3fr;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row.head {
+  background: #eef2e9;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.row strong,
+.row small {
+  display: block;
+}
+
+.row small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.restock {
+  display: flex;
+  gap: 8px;
+}
+
+.restock input {
+  width: 90px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

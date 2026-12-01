@@ -1,187 +1,119 @@
-<div class="app-shell">
-  <header class="topbar">
-    <a class="brand" routerLink="/menu">
-      <span class="brand-mark"> m </span>
-      <span>
-        mise
-        <span class="brand-dot"> . </span>
-      </span>
-    </a>
-    <nav class="main-nav">
-      <a class="active" routerLink="/menu">Weekmenu</a>
-      <span class="future-link">Mijn box <small>binnenkort</small></span>
-    </nav>
-    <button class="profile" (click)="signOut()">
-      <span class="avatar">{{
-        auth.role() === 'KLANT' ? 'J' : auth.role() === 'MEDEWERKER' ? 'M' : 'C'
-      }}</span>
-      <span>
-        <strong>
-          {{
-            auth.role() === 'KLANT'
-              ? 'Jamie'
-              : auth.role() === 'MEDEWERKER'
-                ? 'Medewerker'
-                : 'Chauffeur'
-          }} </strong
-        ><small>{{ auth.role() }}</small></span
-      ><span class="chevron">⌄</span>
-    </button>
-  </header>
-  <main>
-    <section class="hero">
-      <div>
-        <p class="eyebrow">
-          <span class="sparkle">✳</span> VERS VAN DEZE WEEK
-          <span class="week-label">WEEK 48 · 24 - 30 NOV</span>
-        </p>
-        <h1>Een week vol<br /><em>goede smaak.</em></h1>
-        <p class="intro">
-          Kies waar je zin in hebt. Wij brengen de ingrediënten en het recept tot aan je deur.
-        </p>
-        <div class="hero-meta">
-          <span><b>↗</b> {{ recipes().length }} recepten</span><span class="meta-separator"></span
-          ><span>Elke week vers gekozen</span>
-        </div>
-      </div>
-      <div class="hero-art">
-        <div class="art-sun"></div>
-        <div class="art-leaf leaf-one"></div>
-        <div class="art-leaf leaf-two"></div>
-        <div class="art-tomato">✿</div>
-        <div class="art-label">goed<br />gekozen<span>✳</span></div>
-        <div class="art-note">SEIZOENSKEUKEN<br /><b>NO. 048</b></div>
-      </div>
-    </section>
-    <section class="menu-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow muted">HET MENU</p>
-          <h2>Wat eten we deze week?</h2>
-        </div>
-        <span class="availability"><i></i> Menu beschikbaar tot zondag</span>
-      </div>
-      <div class="controls">
-        <label class="search-box"
-          ><span>⌕</span
-          ><input
-            aria-label="Zoek een gerecht"
-            placeholder="Zoek een gerecht of ingrediënt"
-            [value]="search()"
-            (input)="search.set($any($event.target).value)"
-          /></label
-        >
-        <div class="filters">
-          @for (item of categories; track item) {
-            <button [class.chosen]="category() === item" (click)="category.set(item)">
-              {{ item }}
-            </button>
-          }
-        </div>
-      </div>
-      <div class="recipe-grid">
-        @for (recipe of visibleRecipes(); track recipe.id; let index = $index) {
-          <article class="recipe-card">
-            <div class="recipe-image" [class]="'recipe-image ' + recipe.image">
-              <span class="dish-emoji">{{
-                recipe.category === 'Vis'
-                  ? '🐟'
-                  : recipe.category === 'Vlees'
-                    ? '🍗'
-                    : index % 2
-                      ? '🥗'
-                      : '🍝'
-              }}</span
-              ><span class="dish-index">0{{ index + 1 }}</span>
-              @if (recipe.tags.includes('Favoriet')) {
-                <span class="favorite-tag">FAVORIET</span>
-              }
-              <button
-                class="save-button"
-                [class.saved]="selected().includes(recipe.id)"
-                (click)="toggleRecipe(recipe.id)"
-                [attr.aria-label]="
-                  selected().includes(recipe.id) ? 'Verwijder selectie' : 'Selecteer recept'
-                "
-              >
-                {{ selected().includes(recipe.id) ? '✓' : '+' }}
-              </button>
-            </div>
-            <div class="recipe-body">
-              <div class="recipe-type">
-                {{ recipe.category }} <span>·</span> {{ recipe.tags[0] }}
-              </div>
-              <h3>{{ recipe.name }}</h3>
-              <p class="description">{{ recipe.description }}</p>
-              <div class="recipe-details">
-                <span>◷ &nbsp;{{ recipe.prepTimeMinutes }} min</span
-                ><span>♧ &nbsp;{{ recipe.servings }} personen</span>
-              </div>
-              <div class="allergens">
-                <span>ALLERGENEN</span>
-                @if (recipe.allergens.length) {
-                  {{ recipe.allergens.join(' · ') }}
-                } @else {
-                  <i>Geen</i>
-                }
-              </div>
-            </div>
-          </article>
-        } @empty {
-          <div class="empty-state">
-            <span>⌕</span>
-            <h3>Geen gerechten gevonden</h3>
-            <p>Probeer een andere zoekterm of filter.</p>
-          </div>
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">WEEKMENU · {{ weekLabel }}</p>
+      <h1 class="page-title">Wat eten we<br /><em>deze week?</em></h1>
+      <p class="lead">
+        Kies waar je zin in hebt. Elk recept toont bereidingstijd, aantal personen, allergenen en
+        de ingrediënten die we voor je meenemen.
+      </p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-secondary" routerLink="/orders">Mijn bestellingen</a>
+      <button
+        class="btn btn-primary"
+        type="button"
+        [disabled]="menu.selectedCount() === 0"
+        (click)="goToCheckout()"
+      >
+        Bestel geselecteerd ({{ menu.selectedCount() }})
+      </button>
+    </div>
+  </section>
+
+  @if (menu.error(); as error) {
+    <div class="error-banner" role="alert">
+      <strong>{{ error.code }}</strong>
+      <span>{{ error.message }}</span>
+    </div>
+  }
+
+  @if (menu.loading()) {
+    <div class="loading">Het weekmenu wordt opgehaald…</div>
+  } @else {
+    <div class="toolbar">
+      <label class="search-box">
+        <span>⌕</span>
+        <input
+          aria-label="Zoek een gerecht"
+          placeholder="Zoek een gerecht of ingrediënt"
+          [value]="menu.search()"
+          (input)="setSearch($any($event.target).value)"
+        />
+      </label>
+      <div class="filters">
+        @for (category of menu.categories(); track category) {
+          <button
+            class="filter-chip"
+            type="button"
+            [class.chosen]="menu.category() === category"
+            [attr.aria-pressed]="menu.category() === category"
+            (click)="setCategory(category)"
+          >
+            {{ category }}
+          </button>
         }
       </div>
-      <p class="menu-footnote">
-        <span>✳</span> Onze recepten wisselen mee met het seizoen. Allergeneninformatie vind je
-        altijd bij elk gerecht.
-      </p>
-    </section>
-  </main>
-  @if (selected().length) {
-    <aside class="selection-toast">
-      <span class="selection-icon">✓</span
-      ><span
-        ><strong
-          >{{ selected().length }}
-          {{ selected().length === 1 ? 'gerecht' : 'gerechten' }} geselecteerd</strong
-        ><small>Bestellen komt binnenkort beschikbaar</small></span
-      ><button (click)="selected.set([])" aria-label="Wis selectie">×</button>
-    </aside>
+    </div>
+
+    <div class="recipe-grid">
+      @for (recipe of menu.visibleRecipes(); track recipe.id; let index = $index) {
+        <article class="recipe-card card">
+          <div class="recipe-image" [class]="'recipe-image tone-' + (index % 4)">
+            <span class="dish-emoji">
+              {{ recipe.category === 'Vis' ? '🐟' : recipe.category === 'Vlees' ? '🍗' : index % 2 ? '🥗' : '🍝' }}
+            </span>
+            <span class="dish-index">{{ index + 1 < 10 ? '0' : '' }}{{ index + 1 }}</span>
+            <button
+              class="select-button"
+              type="button"
+              [class.selected]="menu.selectedRecipeIds().includes(recipe.id)"
+              [attr.aria-label]="menu.selectedRecipeIds().includes(recipe.id) ? 'Verwijder selectie: ' + recipe.name : 'Selecteer recept: ' + recipe.name"
+              (click)="toggleRecipe(recipe.id)"
+            >
+              {{ menu.selectedRecipeIds().includes(recipe.id) ? '✓' : '+' }}
+            </button>
+          </div>
+          <div class="recipe-body">
+            <p class="recipe-type">{{ recipe.category }} · {{ recipe.tags.join(' · ') }}</p>
+            <h3>{{ recipe.name }}</h3>
+            <p class="description">{{ recipe.description }}</p>
+            <div class="recipe-meta">
+              <span>◷ {{ recipe.prepTimeMinutes }} min</span>
+              <span>♧ {{ recipe.servings }} personen</span>
+            </div>
+            <div class="allergens">
+              <span>ALLERGENEN</span>
+              {{ recipe.allergens.length ? recipe.allergens.join(' · ') : 'Geen' }}
+            </div>
+            <div class="ingredients">
+              <span>INGREDIËNTEN</span>
+              <p>
+                @for (ingredient of recipe.ingredients; track ingredient.ingredientId; let last = $last) {
+                  {{ ingredient.name }} {{ ingredient.quantity }}{{ ingredient.unit }}{{ last ? '' : ' ·' }}
+                }
+              </p>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-state card">
+          <h3>Geen gerechten gevonden</h3>
+          <p>Probeer een andere zoekterm of filter.</p>
+        </div>
+      }
+    </div>
+
+    @if (menu.selectedCount()) {
+      <div class="selection-bar card">
+        <span class="selection-icon">✓</span>
+        <div>
+          <strong>{{ menu.selectedCount() }} gerechten geselecteerd</strong>
+          <small>Klaar om een box samen te stellen?</small>
+        </div>
+        <button class="btn btn-secondary" type="button" (click)="menu.clearSelection()">Wissen</button>
+        <button class="btn btn-primary" type="button" (click)="goToCheckout()">Verder naar bestellen →</button>
+      </div>
+    }
   }
-  <aside class="monkey-corner" aria-label="Monkeys spinning monkeys">
-    <span class="monkey-caption">monkeys spinning monkeys</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="spinning-monkey" aria-hidden="true">🐒</span>
-    <span class="monkey-caption">monkeys spinning monkeys</span>
-  </aside>
-</div>
+</app-shell>

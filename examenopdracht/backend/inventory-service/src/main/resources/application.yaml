@@ -14,12 +14,17 @@ spring:
   datasource:
     url: ${INVENTORY_DB_URL:jdbc:postgresql://localhost:5432/inventory_db}
     username: ${INVENTORY_DB_USERNAME:postgres}
-    password: ${INVENTORY_DB_PASSWORD}
+    password: ${INVENTORY_DB_PASSWORD:}
 
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+  jackson:
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
 
 server:
   port: 8083
@@ -30,6 +35,9 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
 
 management:
+  tracing:
+    sampling:
+      probability: 1.0
   endpoints:
     web:
       exposure:

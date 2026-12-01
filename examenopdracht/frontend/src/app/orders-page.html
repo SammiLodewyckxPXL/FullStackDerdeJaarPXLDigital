@@ -1,0 +1,75 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">US3 · US6</p>
+      <h1 class="page-title">Mijn bestellingen</h1>
+      <p class="lead">Volg je box van bevestiging tot levering. Annuleren kan zolang ze niet onderweg is.</p>
+    </div>
+    <button class="btn btn-secondary" type="button" (click)="orders.load()">Ververs</button>
+  </section>
+
+  @if (orders.error(); as error) {
+    <div class="error-banner" role="alert">
+      <strong>{{ error.code }}</strong>
+      <span>{{ error.message }}</span>
+    </div>
+  }
+
+  @if (orders.loading()) {
+    <div class="loading">Bestellingen worden opgehaald…</div>
+  } @else {
+    <div class="order-list">
+      @for (order of orders.orders(); track order.id) {
+        <article class="order-card card">
+          <header class="order-head">
+            <div>
+              <span class="mono">#{{ order.id }}</span>
+              <h3>Bestelling van {{ formatDateTime(order.createdAt) }}</h3>
+            </div>
+            <span [class]="'badge ' + statusClass(order.status)">{{ order.status }}</span>
+          </header>
+
+          <div class="order-body">
+            <section>
+              <h4>Recepten</h4>
+              <ul>
+                @for (line of order.orderLines; track line.recipeId) {
+                  <li>{{ line.recipeName }} <small>({{ line.recipeServings }} personen)</small></li>
+                }
+              </ul>
+            </section>
+            <section>
+              <h4>Levering</h4>
+              <p>{{ order.personCount }} personen</p>
+              <p>Slot: <span class="mono">{{ order.deliverySlotId }}</span></p>
+              <p>
+                {{ order.deliveryAddress.street }} {{ order.deliveryAddress.houseNumber }},
+                {{ order.deliveryAddress.postalCode }} {{ order.deliveryAddress.city }}
+              </p>
+            </section>
+          </div>
+
+          <footer class="order-foot">
+            <a class="btn btn-link" [routerLink]="['/orders', order.id]">Bekijk details →</a>
+            @if (canCancel(order)) {
+              <button
+                class="btn btn-danger"
+                type="button"
+                [disabled]="orders.cancellingIds().includes(order.id)"
+                (click)="cancel(order.id)"
+              >
+                {{ orders.cancellingIds().includes(order.id) ? 'Annuleren…' : 'Annuleer bestelling' }}
+              </button>
+            }
+          </footer>
+        </article>
+      } @empty {
+        <div class="empty-state card">
+          <h3>Nog geen bestellingen</h3>
+          <p>Kies eerst een paar recepten uit het weekmenu.</p>
+          <a class="btn btn-primary" routerLink="/menu">Naar weekmenu</a>
+        </div>
+      }
+    </div>
+  }
+</app-shell>

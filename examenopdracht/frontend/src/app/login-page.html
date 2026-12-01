@@ -1,6 +1,6 @@
 <main class="login-layout">
   <section class="login-story">
-    <a class="brand"><span class="brand-mark">m</span> mise<span class="brand-dot">.</span></a>
+    <div class="brand"><span class="brand-mark">m</span> mise<span class="brand-dot">.</span></div>
     <div class="story-content">
       <p class="eyebrow">GOED ETEN, GOED GEVOEL</p>
       <h1>De mooiste<br />maaltijden<br /><em>beginnen hier.</em></h1>
@@ -15,15 +15,19 @@
   <section class="login-panel">
     <div class="login-card">
       <p class="eyebrow">WELKOM BIJ MISE</p>
-      <h2>Wie ben je vandaag?</h2>
-      <p class="subtext">Kies een rol om verder te gaan.</p>
+      <h2>Kies je demo-profiel</h2>
+      <p class="subtext">Elk profiel toont de schermen bij zijn rol. Geen wachtwoord nodig.</p>
       <div class="role-list">
-        @for (role of roles; track role.id) {
-          <button class="role-choice" (click)="enter(role.id)">
-            <span class="role-icon">{{ role.icon }}</span
-            ><span class="role-label"
-              ><strong>{{ role.label }}</strong
-              ><small>{{ role.detail }}</small></span
+        @for (user of users; track user.id) {
+          <button
+            class="role-choice"
+            type="button"
+            [attr.aria-label]="'Inloggen als ' + user.name"
+            (click)="enter(user)"
+          >
+            <span class="role-icon">{{ roleIcons[user.role] }}</span>
+            <span class="role-label"
+              ><strong>{{ user.name }}</strong><small>{{ roleDetails[user.role] }}</small></span
             ><span class="arrow">→</span>
           </button>
         }
@@ -31,11 +35,11 @@
       <div class="login-note">
         <span>✳</span>
         <p>
-          Dit is een demo-omgeving. Je keuze wordt alleen gebruikt om de verschillende schermen te
-          bekijken.
+          Demo-authenticatie: we sturen <b>X-USER</b> en <b>X-ROLE</b> mee met elke API-call.
+          {{ environment.production ? 'Productie gebruikt de echte gateway.' : 'Ontwikkeling gebruikt een lokale mockbackend.' }}
         </p>
       </div>
-      <div class="login-bottom">Geen wachtwoord nodig <span>·</span> Demo login</div>
+      <div class="login-bottom">GEEN WACHTWOORD <span>·</span> DEMO LOGIN</div>
     </div>
   </section>
 </main>

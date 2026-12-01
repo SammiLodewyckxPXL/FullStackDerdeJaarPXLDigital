@@ -1,0 +1,53 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">US4 · MEDEWERKER</p>
+      <h1 class="page-title">Voorraad</h1>
+      <p class="lead">Zie welke ingrediënten opraken en vul ze aan. Reserveringen worden meteen meegenomen.</p>
+    </div>
+    <button class="btn btn-secondary" type="button" (click)="loadAll()">Toon alles</button>
+  </section>
+
+  @if (inventory.error(); as error) {
+    <div class="error-banner" role="alert">
+      <strong>{{ error.code }}</strong>
+      <span>{{ error.message }}</span>
+    </div>
+  }
+
+  @if (inventory.loading()) {
+    <div class="loading">Voorraad wordt opgehaald…</div>
+  } @else {
+    <div class="inventory-table card">
+      <div class="row head">
+        <span>Ingrediënt</span><span>Beschikbaar</span><span>Drempel</span><span>Actie</span>
+      </div>
+      @for (item of inventory.items(); track item.ingredientId) {
+        <div class="row">
+          <span><strong>{{ item.ingredientName }}</strong><small>{{ item.ingredientId }}</small></span>
+          <span>{{ item.availableQuantity }} {{ item.unit }}</span>
+          <span>
+            @if (item.lowStock) {
+              <span class="badge warn">Laag · {{ item.reorderThreshold }} {{ item.unit }}</span>
+            } @else {
+              <span class="badge neutral">OK · {{ item.reorderThreshold }} {{ item.unit }}</span>
+            }
+          </span>
+          <span class="restock">
+            <input #quantity type="number" min="1" value="100" [attr.aria-label]="'Aantal voor ' + item.ingredientName" />
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="inventory.restockingIds().includes(item.ingredientId)"
+              (click)="restock(item.ingredientId, quantity.value)"
+            >
+              Aanvullen
+            </button>
+          </span>
+        </div>
+      } @empty {
+        <div class="empty-state">Geen voorraaditems gevonden.</div>
+      }
+    </div>
+  }
+</app-shell>

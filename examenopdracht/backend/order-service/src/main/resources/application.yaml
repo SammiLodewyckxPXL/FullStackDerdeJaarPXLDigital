@@ -15,12 +15,17 @@ spring:
   datasource:
     url: ${ORDER_DB_URL:jdbc:postgresql://localhost:5432/order_db}
     username: ${ORDER_DB_USERNAME:postgres}
-    password: ${ORDER_DB_PASSWORD}
+    password: ${ORDER_DB_PASSWORD:}
 
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+  jackson:
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
 
   cloud:
     openfeign:
@@ -40,7 +45,26 @@ eureka:
     service-url:
       defaultZone: http://localhost:8761/eureka/
 
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        ignore-exceptions:
+          - be.maaltijdboxen.orderservice.api.ApiException
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 4s
+
 management:
+  tracing:
+    sampling:
+      probability: 1.0
   endpoints:
     web:
       exposure:

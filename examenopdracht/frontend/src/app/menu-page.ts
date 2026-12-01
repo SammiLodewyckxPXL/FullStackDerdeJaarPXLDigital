@@ -1,44 +1,34 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { RouterLink } from '@angular/router';
-import { AuthService } from './auth.service';
-import { Recipe } from './models';
-import { RecipeService } from './recipe.service';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AppShell } from './app-shell';
+import { formatLongDate } from './date.utils';
+import { MenuStore } from './stores/menu.store';
 
 @Component({
   selector: 'app-menu-page',
-  imports: [RouterLink],
+  imports: [AppShell, RouterLink],
   templateUrl: './menu-page.html',
   styleUrl: './menu-page.css',
 })
 export class MenuPage {
-  private readonly recipesApi = inject(RecipeService);
+  readonly menu = inject(MenuStore);
   private readonly router = inject(Router);
-  readonly auth = inject(AuthService);
-  readonly recipes = signal<Recipe[]>([]);
-  readonly search = signal('');
-  readonly category = signal('Alles');
-  readonly selected = signal<string[]>([]);
-  readonly categories = ['Alles', 'Vegetarisch', 'Vis', 'Vlees'];
-  readonly visibleRecipes = computed(() =>
-    this.recipes().filter((recipe) => {
-      const categoryMatch = this.category() === 'Alles' || recipe.category === this.category();
-      const searchMatch = `${recipe.name} ${recipe.description} ${recipe.allergens.join(' ')}`
-        .toLowerCase()
-        .includes(this.search().toLowerCase());
-      return categoryMatch && searchMatch;
-    }),
-  );
-  constructor() {
-    this.recipesApi.getWeeklyMenu().subscribe((items) => this.recipes.set(items));
+
+  readonly weekLabel = formatLongDate(this.menu.weekStartDate());
+
+  setSearch(value: string): void {
+    this.menu.setSearch(value);
   }
+
+  setCategory(value: string): void {
+    this.menu.setCategory(value);
+  }
+
   toggleRecipe(id: string): void {
-    this.selected.update((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
+    this.menu.toggleRecipe(id);
   }
-  signOut(): void {
-    this.auth.signOut();
-    void this.router.navigate(['/login']);
+
+  goToCheckout(): void {
+    void this.router.navigate(['/checkout']);
   }
 }

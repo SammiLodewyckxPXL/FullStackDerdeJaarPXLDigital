@@ -1,0 +1,57 @@
+.run-list {
+  display: grid;
+  gap: 20px;
+}
+
+.run-card {
+  padding: 24px;
+}
+
+.run-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: 36px 2fr auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stop:last-child {
+  border-bottom: 0;
+}
+
+.stop-number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 800;
+}
+
+.stop-info strong,
+.stop-info small,
+.stop-info span {
+  display: block;
+}
+
+.stop-info small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stop-actions {
+  min-width: 120px;
+  text-align: right;
+}

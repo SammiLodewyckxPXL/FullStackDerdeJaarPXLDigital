@@ -1,59 +1,51 @@
-# Frontend
+# Mise frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.24.
+Angular 21-demo voor de maaltijdboxen-case. De klantstromen uit de opdracht zijn uitgewerkt: US1 (weekmenu), US2 (box samenstellen en bestellen), US3 (bestellingen volgen) en US6 (bestelling annuleren). US4 (voorraad) en US5 (leverronde) zijn als extra toegevoegd.
 
-## Development server
-
-To start a local development server, run:
+## Starten
 
 ```bash
-ng serve
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open daarna `http://localhost:4200`. Kies op de loginpagina een demo-profiel:
 
-## Code scaffolding
+| Profiel | Rol | Toegang |
+| --- | --- | --- |
+| Jamie Vermeulen | `KLANT` | welkom, weekmenu, bestellen, bestellingen |
+| Lien Verhoeven | `MEDEWERKER` | welkom, weekmenu, voorraad |
+| Tom Peeters | `CHAUFFEUR` | welkom, leveringen |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+De demo-authenticatie is bewust nep: er worden geen tokens gebruikt. Elke `HttpClient`-request krijgt via `authInterceptor` de headers `X-USER` en `X-ROLE`. De sessie staat in `sessionStorage`.
+
+## API en mock
+
+Alle endpoints staan in `src/environments/environment.ts` en `environment.production.ts`:
+
+- `apiUrl`: `http://localhost:8080/api` (alleen HTTP, JSON, UUID's als string).
+- `useMockBackend`: `true` tijdens ontwikkeling, `false` in de productiebuild.
+- De productiebuild gebruikt `environment.production.ts` via `fileReplacements` in `angular.json`.
+- `mockApiInterceptor` simuleert de gateway in development: menu, slots, bestellingen, annulering, voorraad en ritten. Hij controleert ook rollen en geeft `ApiError`-responses terug (`code`, `message`, `status`, `path`, `timestamp`, `traceId`, `details`).
+
+Zet `useMockBackend` op `false` om tegen de echte API Gateway te praten. De frontend wijzigt `openapi.yaml` niet; die file is het contract.
+
+## State en navigatie
+
+- NgRx SignalStores: `MenuStore`, `CheckoutStore`, `OrdersStore`, `InventoryStore`, `DeliveryStore`.
+- `authGuard` blokkeert niet-aangemelde gebruikers en controleert optionele `data.roles` per route.
+- `AppShell` toont rolafhankelijke navigatie en een vaste "← Terug naar welkom"-link.
+- Annuleren is optimistisch: `OrdersStore.cancel()` zet het order meteen op `CANCELLED` en herstelt de vorige versie bij een fout.
+
+## Tests en coverage
 
 ```bash
-ng generate component component-name
+npm run verify        # productiebuild + unit-tests met coverage
+npm run test:coverage # Vitest via Angular CLI; rapport in coverage/frontend
+npm run e2e           # Playwright (start zelf de dev-server)
+npm run e2e:coverage  # Playwright + Monocart; rapport in coverage/e2e
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Voor e2e is Chromium nodig: `npx playwright install chromium`. De rauwe V8/CSS-data staan tijdelijk in `e2e/coverage-data` en worden door `e2e/generate-coverage.mjs` omgezet naar onder andere `coverage/e2e/index.html` en `lcov.info`.
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+De Playwright-flow dekt: redirect naar login, inloggen als klant, menu filteren/selecteren, bestelling plaatsen, detail bekijken, annuleren en terug navigeren.

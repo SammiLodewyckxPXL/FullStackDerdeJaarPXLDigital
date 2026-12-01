@@ -15,12 +15,17 @@ spring:
   datasource:
     url: ${DELIVERY_DB_URL:jdbc:postgresql://localhost:5432/delivery_db}
     username: ${DELIVERY_DB_USERNAME:postgres}
-    password: ${DELIVERY_DB_PASSWORD}
+    password: ${DELIVERY_DB_PASSWORD:}
 
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+  jackson:
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
 
 server:
   port: 8084
@@ -30,7 +35,13 @@ eureka:
     service-url:
       defaultZone: http://localhost:8761/eureka/
 
+delivery:
+  default-driver-id: af91770f-43d6-4fef-95a9-1d3f25f17e25
+
 management:
+  tracing:
+    sampling:
+      probability: 1.0
   endpoints:
     web:
       exposure:

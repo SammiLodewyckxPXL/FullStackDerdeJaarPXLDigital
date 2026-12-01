@@ -7,44 +7,31 @@ spring:
 
   cloud:
     gateway:
+      server:
+        webmvc:
+          routes:
+            - id: recipe-service
+              uri: lb://recipe-service
+              predicates:
+                - Path=/api/recipes,/api/recipes/**
 
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins:
-              - "http://localhost:4200"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - PATCH
-              - DELETE
-              - OPTIONS
-            allowedHeaders:
-              - "*"
-      routes:
-        - id: recipe-service
-          uri: lb://recipe-service
-          predicates:
-            - Path=/api/recipes/**
+            - id: order-service
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders,/api/orders/**
 
-        - id: order-service
-          uri: lb://order-service
-          predicates:
-            - Path=/api/orders/**
+            - id: inventory-service
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/inventory,/api/inventory/**
 
-        - id: inventory-service
-          uri: lb://inventory-service
-          predicates:
-            - Path=/api/inventory/**
-
-        - id: delivery-service
-          uri: lb://delivery-service
-          predicates:
-            - Path=/api/deliveries/**
+            - id: delivery-service
+              uri: lb://delivery-service
+              predicates:
+                - Path=/api/deliveries,/api/deliveries/**
 
 server:
-  port: 6969 #dit moet 8080 worden
+  port: 8080
 
 eureka:
   client:

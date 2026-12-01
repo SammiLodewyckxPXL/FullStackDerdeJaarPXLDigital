@@ -1,0 +1,16 @@
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  cloud:
+    discovery:
+      enabled: false
+    config:
+      enabled: false
+  config:
+    import: optional:classpath:/application.yaml
+
+eureka:
+  client:
+    enabled: false

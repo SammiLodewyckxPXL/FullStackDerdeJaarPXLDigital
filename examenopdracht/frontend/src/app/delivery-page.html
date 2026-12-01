@@ -1,0 +1,62 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">US5 · CHAUFFEUR</p>
+      <h1 class="page-title">Leveringen</h1>
+      <p class="lead">Jouw ritten van vandaag. Markeer een stop als onderweg en daarna als geleverd.</p>
+    </div>
+    <button class="btn btn-secondary" type="button" (click)="deliveries.load()">Ververs</button>
+  </section>
+
+  @if (deliveries.error(); as error) {
+    <div class="error-banner" role="alert">
+      <strong>{{ error.code }}</strong>
+      <span>{{ error.message }}</span>
+    </div>
+  }
+
+  @if (deliveries.loading()) {
+    <div class="loading">Leveringen worden opgehaald…</div>
+  } @else {
+    <div class="run-list">
+      @for (run of deliveries.runs(); track run.id) {
+        <article class="run-card card">
+          <header>
+            <div>
+              <p class="eyebrow">RIT</p>
+              <h2 class="section-title">Slot {{ run.deliverySlotId }}</h2>
+            </div>
+            <span class="badge neutral">{{ run.stops.length }} stops</span>
+          </header>
+          @for (stop of run.stops; track stop.id) {
+            <div class="stop">
+              <span class="stop-number">{{ stop.position }}</span>
+              <div class="stop-info">
+                <strong>{{ stop.deliveryAddress.recipientName }}</strong>
+                <small>
+                  {{ stop.deliveryAddress.street }} {{ stop.deliveryAddress.houseNumber }},
+                  {{ stop.deliveryAddress.postalCode }} {{ stop.deliveryAddress.city }}
+                </small>
+                <span class="mono">Order {{ stop.orderId }}</span>
+              </div>
+              <span [class]="'badge ' + (stop.status === 'PLANNED' ? 'neutral' : stop.status === 'IN_DELIVERY' ? 'warn' : '')">
+                {{ stop.status }}
+              </span>
+              <div class="stop-actions">
+                @if (stop.status === 'PLANNED') {
+                  <button class="btn btn-secondary" type="button" (click)="setUnderway(stop.id)">Onderweg</button>
+                } @else if (stop.status === 'IN_DELIVERY') {
+                  <button class="btn btn-primary" type="button" (click)="setDelivered(stop.id)">Geleverd</button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">Geen stops in deze rit.</div>
+          }
+        </article>
+      } @empty {
+        <div class="empty-state card">Geen leveringen gevonden.</div>
+      }
+    </div>
+  }
+</app-shell>

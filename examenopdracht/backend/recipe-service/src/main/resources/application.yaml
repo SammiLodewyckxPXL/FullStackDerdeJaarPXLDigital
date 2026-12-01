@@ -9,12 +9,17 @@ spring:
   datasource:
     url: ${RECIPE_DB_URL:jdbc:postgresql://localhost:5432/recipe_db}
     username: ${RECIPE_DB_USERNAME:postgres}
-    password: ${RECIPE_DB_PASSWORD}
+    password: ${RECIPE_DB_PASSWORD:}
 
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+  jackson:
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
 
 server:
   port: 8081
@@ -25,6 +30,9 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
 
 management:
+  tracing:
+    sampling:
+      probability: 1.0
   endpoints:
     web:
       exposure:

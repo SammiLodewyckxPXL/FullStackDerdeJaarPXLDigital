@@ -1,7 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { environment } from '../environments/environment';
 import { AuthService } from './auth.service';
-import { Role } from './models';
+import { DemoUser } from './models';
 
 @Component({
   selector: 'app-login-page',
@@ -11,13 +12,22 @@ import { Role } from './models';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  readonly roles: { id: Role; label: string; detail: string; icon: string }[] = [
-    { id: 'KLANT', label: 'Klant', detail: 'Ontdek het weekmenu', icon: '♡' },
-    { id: 'MEDEWERKER', label: 'Medewerker', detail: 'Voor het keukenteam', icon: '✳' },
-    { id: 'CHAUFFEUR', label: 'Chauffeur', detail: 'Voor ons bezorgteam', icon: '↗' },
-  ];
-  enter(role: Role): void {
-    this.auth.signIn(role);
-    void this.router.navigate(['/menu']);
+
+  readonly environment = environment;
+  readonly users: DemoUser[] = environment.demoUsers;
+  readonly roleDetails: Record<DemoUser['role'], string> = {
+    KLANT: 'Weekmenu & bestellingen',
+    MEDEWERKER: 'Recepten & voorraad',
+    CHAUFFEUR: 'Leveringen & ritten',
+  };
+  readonly roleIcons: Record<DemoUser['role'], string> = {
+    KLANT: '♡',
+    MEDEWERKER: '✳',
+    CHAUFFEUR: '↗',
+  };
+
+  enter(user: DemoUser): void {
+    this.auth.signIn(user);
+    void this.router.navigate(['/welcome']);
   }
 }

@@ -1,0 +1,66 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">BESTELLING · US3</p>
+      <h1 class="page-title">Bestellingsdetails</h1>
+      <p class="lead mono">{{ orderId }}</p>
+    </div>
+    <a class="btn btn-secondary" routerLink="/orders">← Terug naar bestellingen</a>
+  </section>
+
+  @if (orders.error(); as error) {
+    <div class="error-banner" role="alert">
+      <strong>{{ error.code }}</strong>
+      <span>{{ error.message }}</span>
+    </div>
+  }
+
+  @if (orders.loading()) {
+    <div class="loading">De bestelling wordt opgehaald…</div>
+  } @else if (orders.selectedOrder(); as order) {
+    <article class="detail-card card">
+      <header>
+        <div>
+          <p class="eyebrow">STATUS</p>
+          <h2 class="section-title">{{ order.status }}</h2>
+        </div>
+        <span [class]="'badge ' + statusClass(order.status)">{{ order.status }}</span>
+      </header>
+
+      <div class="detail-grid">
+        <section>
+          <h3>Gekozen recepten</h3>
+          <ul>
+            @for (line of order.orderLines; track line.recipeId) {
+              <li>{{ line.recipeName }} <small>{{ line.recipeServings }} personen</small></li>
+            }
+          </ul>
+        </section>
+        <section>
+          <h3>Levering</h3>
+          <p><b>{{ order.personCount }}</b> personen</p>
+          <p>Slot: <span class="mono">{{ order.deliverySlotId }}</span></p>
+          <p>
+            {{ order.deliveryAddress.recipientName }}<br />
+            {{ order.deliveryAddress.street }} {{ order.deliveryAddress.houseNumber }}<br />
+            {{ order.deliveryAddress.postalCode }} {{ order.deliveryAddress.city }}
+          </p>
+          <p class="muted">Laatst bijgewerkt: {{ formatDateTime(order.updatedAt) }}</p>
+        </section>
+      </div>
+
+      <footer>
+        @if (canCancel(order)) {
+          <button class="btn btn-danger" type="button" (click)="cancel()">Annuleer bestelling</button>
+        } @else {
+          <span class="muted">Deze bestelling kan niet meer geannuleerd worden.</span>
+        }
+      </footer>
+    </article>
+  } @else {
+    <div class="empty-state card">
+      <h3>Geen bestelling gevonden</h3>
+      <p>Deze bestelling bestaat niet of is niet van jou.</p>
+    </div>
+  }
+</app-shell>

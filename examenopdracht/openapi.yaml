@@ -1,0 +1,720 @@
+openapi: 3.1.0
+info:
+  title: Maaltijdboxen aan huis API
+  version: 1.0.0
+  description: Definitief frontendcontract voor user stories US1-US6.
+servers:
+  - url: http://localhost:8080
+security:
+  - UserId: []
+    UserRole: []
+paths:
+  /api/recipes:
+    get:
+      operationId: getWeeklyRecipes
+      summary: Haal het weekmenu op
+      description: Toegestaan voor KLANT en MEDEWERKER.
+      parameters:
+        - name: weekStartDate
+          in: query
+          required: false
+          description: Maandag van de week in Europe/Brussels; standaard de huidige week.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Recepten van de week.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recipe"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createRecipe
+      summary: Voeg een recept aan het weekmenu toe
+      description: Alleen MEDEWERKER.
+      security:
+        - UserId: []
+          UserRole: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeWrite"
+      responses:
+        "201":
+          description: Recept aangemaakt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/recipes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      operationId: getRecipe
+      summary: Haal één recept op
+      description: Toegestaan voor KLANT en MEDEWERKER.
+      responses:
+        "200":
+          description: Recept gevonden.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceRecipe
+      summary: Vervang een recept volledig
+      description: Alleen MEDEWERKER.
+      security:
+        - UserId: []
+          UserRole: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipeWrite"
+      responses:
+        "200":
+          description: Recept bijgewerkt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipe"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/orders:
+    get:
+      operationId: getMyOrders
+      summary: Haal de eigen bestellingen op
+      description: Alleen KLANT. De lijst wordt beperkt tot de gebruiker uit X-USER.
+      security:
+        - UserId: []
+          UserRole: []
+      responses:
+        "200":
+          description: Eigen bestellingen.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createOrder
+      summary: Plaats en bevestig een bestelling
+      description: Alleen KLANT. Voorraad en leverslot worden synchroon gecontroleerd; downstream event-consumers blokkeren het antwoord niet.
+      security:
+        - UserId: []
+          UserRole: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderCreate"
+      responses:
+        "201":
+          description: Bestelling bevestigd.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+  /api/orders/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      operationId: getMyOrder
+      summary: Haal één eigen bestelling op
+      description: Alleen KLANT. Geeft 404 als de bestelling niet bestaat of van een andere klant is.
+      security:
+        - UserId: []
+          UserRole: []
+      responses:
+        "200":
+          description: Bestelling gevonden.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/orders/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    patch:
+      operationId: cancelOrder
+      summary: Annuleer een eigen bestelling
+      description: Alleen KLANT. Annuleren mag alleen zolang de bestelling nog niet IN_DELIVERY is.
+      security:
+        - UserId: []
+          UserRole: []
+      responses:
+        "200":
+          description: Bestelling geannuleerd.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/inventory:
+    get:
+      operationId: getInventory
+      summary: Haal voorraad op
+      description: Alleen MEDEWERKER.
+      security:
+        - UserId: []
+          UserRole: []
+      parameters:
+        - name: lowStockOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Voorraaditems.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/inventory/{ingredientId}:
+    parameters:
+      - name: ingredientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: restockInventory
+      summary: Vul voorraad aan
+      description: Alleen MEDEWERKER.
+      security:
+        - UserId: []
+          UserRole: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestockRequest"
+      responses:
+        "200":
+          description: Voorraad bijgewerkt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/deliveries/slots:
+    get:
+      operationId: getAvailableDeliverySlots
+      summary: Zoek beschikbare leverslots
+      description: Alleen KLANT.
+      security:
+        - UserId: []
+          UserRole: []
+      parameters:
+        - name: postalCode
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Leverslots voor datum en bezorggebied.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeliverySlot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/deliveries:
+    get:
+      operationId: getMyDeliveryRuns
+      summary: Haal leverrondes van de chauffeur op
+      description: Alleen CHAUFFEUR; resultaten worden beperkt tot X-USER.
+      security:
+        - UserId: []
+          UserRole: []
+      responses:
+        "200":
+          description: Leverrondes met leverstops.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeliveryRun"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/deliveries/{deliveryStopId}/status:
+    parameters:
+      - name: deliveryStopId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: updateDeliveryStatus
+      summary: Werk de status van een leverstop bij
+      description: Alleen CHAUFFEUR die aan de leverronde is toegewezen.
+      security:
+        - UserId: []
+          UserRole: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryStatusUpdate"
+      responses:
+        "200":
+          description: Leverstatus bijgewerkt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryStop"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+components:
+  securitySchemes:
+    UserId:
+      type: apiKey
+      in: header
+      name: X-USER
+      description: Oefenidentiteit; niet cryptografisch geverifieerd.
+    UserRole:
+      type: apiKey
+      in: header
+      name: X-ROLE
+      description: KLANT, MEDEWERKER of CHAUFFEUR; niet cryptografisch geverifieerd.
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Ongeldige request of validatiefout.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Unauthorized:
+      description: User-context ontbreekt.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Forbidden:
+      description: User-role is niet toegestaan.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    NotFound:
+      description: Resource bestaat niet of is niet toegankelijk.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Conflict:
+      description: Bedrijfsregelconflict of ongeldige statusovergang.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    DependencyUnavailable:
+      description: Een vereiste synchrone service is onbeschikbaar.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+  schemas:
+    Recipe:
+      type: object
+      required: [id, name, description, image, category, prepTimeMinutes, servings, allergens, tags, weekStartDate, ingredients]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+        category:
+          type: string
+        prepTimeMinutes:
+          type: integer
+          minimum: 1
+        servings:
+          type: integer
+          minimum: 1
+        allergens:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        weekStartDate:
+          type: string
+          format: date
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/RecipeIngredient"
+    RecipeWrite:
+      type: object
+      required: [name, description, image, category, prepTimeMinutes, servings, allergens, tags, weekStartDate, ingredients]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        image:
+          type: string
+        category:
+          type: string
+        prepTimeMinutes:
+          type: integer
+          minimum: 1
+        servings:
+          type: integer
+          minimum: 1
+        allergens:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        weekStartDate:
+          type: string
+          format: date
+          description: Maandag van de menuweek.
+        ingredients:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/IngredientWrite"
+    IngredientWrite:
+      type: object
+      required: [name, quantity, unit]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          type: string
+          enum: [g, ml, stuk]
+    RecipeIngredient:
+      allOf:
+        - $ref: "#/components/schemas/IngredientWrite"
+        - type: object
+          required: [ingredientId]
+          properties:
+            ingredientId:
+              type: string
+              format: uuid
+    OrderCreate:
+      type: object
+      required: [recipeIds, personCount, deliverySlotId, deliveryAddress]
+      properties:
+        recipeIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        personCount:
+          type: integer
+          minimum: 1
+        deliverySlotId:
+          type: string
+          format: uuid
+        deliveryAddress:
+          $ref: "#/components/schemas/DeliveryAddress"
+    DeliveryAddress:
+      type: object
+      required: [recipientName, street, houseNumber, postalCode, city]
+      properties:
+        recipientName:
+          type: string
+        street:
+          type: string
+        houseNumber:
+          type: string
+        postalCode:
+          type: string
+        city:
+          type: string
+    Order:
+      type: object
+      required: [id, customerId, status, orderLines, personCount, deliverySlotId, deliveryAddress, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        orderLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLine"
+        personCount:
+          type: integer
+        deliverySlotId:
+          type: string
+          format: uuid
+        deliveryAddress:
+          $ref: "#/components/schemas/DeliveryAddress"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OrderLine:
+      type: object
+      required: [recipeId, recipeName, recipeServings]
+      properties:
+        recipeId:
+          type: string
+          format: uuid
+        recipeName:
+          type: string
+        recipeServings:
+          type: integer
+          minimum: 1
+          description: Snapshot van het basisaantal porties van het recept; de klantkeuze staat op Order.personCount.
+    OrderStatus:
+      type: string
+      enum: [PLACED, CONFIRMED, IN_DELIVERY, DELIVERED, CANCELLED]
+    InventoryItem:
+      type: object
+      required: [ingredientId, ingredientName, unit, quantityOnHand, quantityReserved, availableQuantity, reorderThreshold, lowStock]
+      properties:
+        ingredientId:
+          type: string
+          format: uuid
+        ingredientName:
+          type: string
+        unit:
+          type: string
+          enum: [g, ml, stuk]
+        quantityOnHand:
+          type: number
+          minimum: 0
+        quantityReserved:
+          type: number
+          minimum: 0
+        availableQuantity:
+          type: number
+          minimum: 0
+        reorderThreshold:
+          type: number
+          minimum: 0
+        lowStock:
+          type: boolean
+    RestockRequest:
+      type: object
+      required: [quantityToAdd]
+      properties:
+        quantityToAdd:
+          type: number
+          exclusiveMinimum: 0
+    DeliverySlot:
+      type: object
+      required: [id, date, startsAt, endsAt, availableCapacity]
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        startsAt:
+          type: string
+          format: time
+        endsAt:
+          type: string
+          format: time
+        availableCapacity:
+          type: integer
+          minimum: 0
+    DeliveryRun:
+      type: object
+      required: [id, deliverySlotId, driverId, stops]
+      properties:
+        id:
+          type: string
+          format: uuid
+        deliverySlotId:
+          type: string
+          format: uuid
+        driverId:
+          type: string
+          format: uuid
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryStop"
+    DeliveryStop:
+      type: object
+      required: [id, orderId, customerId, deliveryAddress, position, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        deliveryAddress:
+          $ref: "#/components/schemas/DeliveryAddress"
+        position:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [PLANNED, IN_DELIVERY, DELIVERED, CANCELLED]
+    DeliveryStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [IN_DELIVERY, DELIVERED]
+    ApiError:
+      type: object
+      required: [code, message, status, path, timestamp]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        status:
+          type: integer
+        path:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        traceId:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: true

@@ -48,6 +48,11 @@ testem.log
 /typings
 __screenshots__/
 
+# Playwright and e2e coverage output
+/playwright-report/
+/test-results/
+/e2e/coverage-data/
+
 # System files
 .DS_Store
 Thumbs.db

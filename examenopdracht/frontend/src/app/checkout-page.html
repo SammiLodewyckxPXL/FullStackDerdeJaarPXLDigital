@@ -1,0 +1,162 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">STAP 2 · US2</p>
+      <h1 class="page-title">Stel je box samen</h1>
+      <p class="lead">Kies hoeveel personen je meeneemt, waar we leveren en in welk tijdslot.</p>
+    </div>
+    <a class="btn btn-secondary" routerLink="/menu">← Terug naar weekmenu</a>
+  </section>
+
+  @if (menu.selectedCount() === 0) {
+    <div class="empty-state card">
+      <h3>Je hebt nog geen recepten gekozen</h3>
+      <p>Ga naar het weekmenu en selecteer minstens één gerecht.</p>
+      <a class="btn btn-primary" routerLink="/menu">Bekijk het weekmenu</a>
+    </div>
+  } @else {
+    @if (checkout.error(); as error) {
+      <div class="error-banner" role="alert">
+        <strong>{{ error.code }} · {{ error.status }}</strong>
+        <span>{{ error.message }}</span>
+      </div>
+    }
+
+    <div class="checkout-grid">
+      <section class="summary card card-pad">
+        <p class="eyebrow">JOUW SELECTIE</p>
+        <h2 class="section-title">{{ menu.selectedCount() }} gerechten</h2>
+        <ul class="summary-list">
+          @for (recipe of menu.selectedRecipes(); track recipe.id) {
+            <li>
+              <span>{{ recipe.name }}</span>
+              <small>{{ recipe.prepTimeMinutes }} min · {{ recipe.servings }} personen</small>
+            </li>
+          }
+        </ul>
+        <div class="summary-foot">
+          <span>Ingrediënten worden uit het weekmenu gehaald.</span>
+          <a routerLink="/menu">Wijzig selectie</a>
+        </div>
+      </section>
+
+      <section class="checkout-form card card-pad">
+        <h2 class="section-title">Levering</h2>
+        <div class="form-grid">
+          <label class="field">
+            <span>Aantal personen</span>
+            <select
+              aria-label="Aantal personen"
+              [value]="checkout.personCount()"
+              (change)="setPersonCount($any($event.target).value)"
+            >
+              @for (count of [1, 2, 3, 4, 5, 6]; track count) {
+                <option [value]="count">{{ count }} {{ count === 1 ? 'persoon' : 'personen' }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Postcode</span>
+            <input
+              aria-label="Postcode"
+              type="text"
+              [value]="checkout.postalCode()"
+              (input)="setPostalCode($any($event.target).value)"
+            />
+          </label>
+          <label class="field field-wide">
+            <span>Leverdatum</span>
+            <input
+              aria-label="Leverdatum"
+              type="date"
+              [value]="checkout.deliveryDate()"
+              (input)="setDeliveryDate($any($event.target).value)"
+            />
+          </label>
+        </div>
+
+        <div class="slots-head">
+          <h3>Beschikbare leverslots</h3>
+          <button class="btn btn-secondary" type="button" (click)="refreshSlots()">
+            Zoek leverslots
+          </button>
+        </div>
+
+        @if (checkout.loadingSlots()) {
+          <p class="loading-inline">Leverslots worden opgehaald…</p>
+        } @else {
+          <div class="slot-grid">
+            @for (slot of checkout.slots(); track slot.id) {
+              <button
+                class="slot"
+                type="button"
+                [class.selected]="checkout.selectedSlotId() === slot.id"
+                [attr.aria-pressed]="checkout.selectedSlotId() === slot.id"
+                (click)="checkout.selectSlot(slot.id)"
+              >
+                <strong>{{ slot.startsAt }} – {{ slot.endsAt }}</strong>
+                <small>{{ slot.date }}</small>
+                <span>{{ slot.availableCapacity }} plaatsen vrij</span>
+              </button>
+            } @empty {
+              <p class="loading-inline">Geen slots gevonden voor deze postcode en datum.</p>
+            }
+          </div>
+        }
+
+        <h3 class="address-title">Bezorgadres</h3>
+        <div class="form-grid">
+          <label class="field field-wide">
+            <span>Naam ontvanger</span>
+            <input
+              aria-label="Naam ontvanger"
+              [value]="checkout.address().recipientName"
+              (input)="setAddress('recipientName', $any($event.target).value)"
+            />
+          </label>
+          <label class="field">
+            <span>Straat</span>
+            <input
+              aria-label="Straat"
+              [value]="checkout.address().street"
+              (input)="setAddress('street', $any($event.target).value)"
+            />
+          </label>
+          <label class="field">
+            <span>Huisnummer</span>
+            <input
+              aria-label="Huisnummer"
+              [value]="checkout.address().houseNumber"
+              (input)="setAddress('houseNumber', $any($event.target).value)"
+            />
+          </label>
+          <label class="field">
+            <span>Postcode adres</span>
+            <input
+              aria-label="Postcode adres"
+              [value]="checkout.address().postalCode"
+              (input)="setAddress('postalCode', $any($event.target).value)"
+            />
+          </label>
+          <label class="field">
+            <span>Stad</span>
+            <input
+              aria-label="Stad"
+              [value]="checkout.address().city"
+              (input)="setAddress('city', $any($event.target).value)"
+            />
+          </label>
+        </div>
+
+        <button
+          class="btn btn-primary submit"
+          type="button"
+          [disabled]="checkout.submitting() || !checkout.selectedSlotId()"
+          (click)="submit()"
+        >
+          {{ checkout.submitting() ? 'Bestelling wordt geplaatst…' : 'Bestelling plaatsen →' }}
+        </button>
+      </section>
+    </div>
+  }
+</app-shell>

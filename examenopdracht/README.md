@@ -143,9 +143,11 @@ verwerking leidt.
 
 ## 6\. User stories en flows
 
-De onderstaande flows beschrijven hoe de user stories door de
-architectuur lopen. De API-paden zijn een eerste voorstel en worden vóór
-de frontend- en backendimplementatie gezamenlijk vastgelegd.
+De onderstaande flows volgen de officiële case-opdracht. De definitieve
+request- en responsecontracten staan in [`openapi.yaml`](./openapi.yaml);
+het domeinmodel en de eventpayloads staan in
+[`DOMAIN-MODEL.md`](./DOMAIN-MODEL.md) en
+[`API-CONTRACT.md`](./API-CONTRACT.md).
 
 ### US1 -- Weekrecepten bekijken
 
@@ -155,24 +157,30 @@ de frontend- en backendimplementatie gezamenlijk vastgelegd.
 4. Recipe Service haalt de recepten en bijhorende ingrediënten op uit
 Recipe DB.
 5. Recipe Service stuurt de gegevens terug via de Gateway naar Angular.
+6. Een medewerker kan via Recipe Service recepten met ingredienten
+toevoegen en volledig aanpassen.
 
 **Communicatie:** synchrone HTTP/REST.
 
-Voorgestelde API:
+API:
 
 ``` http
 GET /api/recipes
 GET /api/recipes/{id}
+POST /api/recipes
+PUT /api/recipes/{id}
 ```
 
 ### US2 -- Een box samenstellen en bestellen
 
-1. De klant selecteert recepten, het aantal personen en een leverslot
-in Angular.
+1. De klant selecteert recepten, het aantal personen, een leverslot en
+een afleveradres in Angular. Beschikbare slots worden opgehaald voor
+datum en postcode.
 2. Angular stuurt de bestelling naar de API Gateway.
 3. De Gateway routeert de aanvraag naar Order Service.
-4. Order Service vraagt via Feign aan Inventory Service of de benodigde
-ingrediënten beschikbaar zijn.
+4. Order Service haalt via Feign de gekozen recepten en
+ingredienthoeveelheden op bij Recipe Service en vraagt via Feign aan
+Inventory Service of de benodigde ingrediënten beschikbaar zijn.
 5. Order Service vraagt via Feign aan Delivery Service of het gekozen
 leverslot nog capaciteit heeft.
 6. Als voorraad of capaciteit onvoldoende is, wordt de bestelling niet
@@ -188,9 +196,10 @@ consumeren het event en voeren hun eigen vervolgactie uit.
 Capaciteitscontrole: synchroon via Feign. - Verdere verwerking na
 bevestiging: asynchroon via RabbitMQ.
 
-Voorgestelde API:
+API:
 
 ``` http
+GET /api/deliveries/slots?postalCode={code}&date={date}
 POST /api/orders
 ```
 
@@ -198,15 +207,16 @@ POST /api/orders
 
 1. De klant vraagt de status van een bestelling op in Angular.
 2. Angular stuurt de aanvraag via de API Gateway naar Order Service.
-3. Order Service haalt de bestelling en de actuele bestelinformatie op
-uit Order DB.
+3. Order Service haalt de eigen bestellingen en actuele status op uit
+Order DB, gefilterd op de gebruiker in de request-header.
 4. Order Service stuurt de gegevens terug via de Gateway naar Angular.
 
 **Communicatie:** synchrone HTTP/REST.
 
-Voorgestelde API:
+API:
 
 ``` http
+GET /api/orders
 GET /api/orders/{id}
 ```
 
@@ -223,17 +233,16 @@ DB.
 
 **Communicatie:** synchrone HTTP/REST.
 
-Voorgestelde API:
+API:
 
 ``` http
 GET /api/inventory
-PATCH /api/inventory/{id}
+PATCH /api/inventory/{ingredientId}
 ```
 
 ### US5 -- Levering uitvoeren
 
-1. De chauffeur of medewerker vraagt de geplande leveringen op via
-Angular.
+1. De chauffeur vraagt de eigen leverronde en leverstops op via Angular.
 2. Angular stuurt de aanvraag via de API Gateway naar Delivery Service.
 3. Delivery Service haalt de leveringen op uit Delivery DB.
 4. De chauffeur voert een levering uit en registreert de nieuwe status.
@@ -241,16 +250,18 @@ Angular.
 DB.
 6. Als de klant over de statuswijziging geïnformeerd moet worden,
 publiceert Delivery Service een event naar RabbitMQ.
-7. Notification Service verwerkt het event en verstuurt de melding.
+7. Order Service werkt de orderstatus bij op basis van het event;
+Inventory Service boekt de reservatie bij `DELIVERED` af en Notification
+Service logt de statusmelding. Echte e-mail valt buiten de case.
 
 **Communicatie:** - Leveringen ophalen en status wijzigen: synchrone
 HTTP/REST. - Melding versturen: asynchroon via RabbitMQ.
 
-Voorgestelde API:
+API:
 
 ``` http
 GET /api/deliveries
-PATCH /api/deliveries/{id}/status
+PATCH /api/deliveries/{deliveryStopId}/status
 ```
 
 ### US6 -- Bestelling annuleren
@@ -275,49 +286,34 @@ levering indien dat nog mogelijk is.
 HTTP/REST. - Vrijgeven van voorraad, aanpassen van levering en melding:
 asynchroon via RabbitMQ.
 
-Voorgestelde API:
+API:
 
 ``` http
 PATCH /api/orders/{id}/cancel
 ```
 
-## 7\. Eerste API-overzicht
+## 7\. Definitief API-overzicht
 
-\---
+| Service | Methode | Pad |
+|---|---|---|
+| Recipe | GET | `/api/recipes` |
+| Recipe | GET | `/api/recipes/{id}` |
+| Recipe | POST | `/api/recipes` |
+| Recipe | PUT | `/api/recipes/{id}` |
+| Order | GET | `/api/orders` |
+| Order | GET | `/api/orders/{id}` |
+| Order | POST | `/api/orders` |
+| Order | PATCH | `/api/orders/{id}/cancel` |
+| Inventory | GET | `/api/inventory` |
+| Inventory | PATCH | `/api/inventory/{ingredientId}` |
+| Delivery | GET | `/api/deliveries/slots` |
+| Delivery | GET | `/api/deliveries` |
+| Delivery | PATCH | `/api/deliveries/{deliveryStopId}/status` |
 
-Service           Methode           Pad                             Doel
-
-\---
-
-Recipe            GET               `/api/recipes`                  Recepten opvragen
-
-Recipe            GET               `/api/recipes/{id}`             Eén recept
-opvragen
-
-Order             POST              `/api/orders`                   Bestelling
-plaatsen
-
-Order             GET               `/api/orders/{id}`              Bestelling en
-status opvragen
-
-Order             PATCH             `/api/orders/{id}/cancel`       Bestelling
-annuleren
-
-Inventory         GET               `/api/inventory`                Voorraad opvragen
-
-Inventory         PATCH             `/api/inventory/{id}`           Voorraad
-aanpassen
-
-Delivery          GET               `/api/deliveries`               Leveringen
-opvragen
-
-Delivery          PATCH             `/api/deliveries/{id}/status`   Leveringsstatus
-aanpassen
----
-
-Deze paden zijn definitief vastgelegd in
-[`API-CONTRACT.md`](./API-CONTRACT.md). Het contract bevat ook de
-request- en response-DTO's, validatieregels en foutstructuren.
+De contractdetails en foutresponses zijn vastgelegd in
+[`API-CONTRACT.md`](./API-CONTRACT.md) en [`openapi.yaml`](./openapi.yaml).
+De database-entiteiten, relaties en eventrouting staan in
+[`DOMAIN-MODEL.md`](./DOMAIN-MODEL.md).
 
 ## 8\. Foutafhandeling en betrouwbaarheid
 
@@ -365,16 +361,19 @@ voor asynchrone events. - Deze servicegrenzen worden gekozen om
 verantwoordelijkheden duidelijk te scheiden en services onafhankelijk te
 kunnen ontwikkelen.
 
-## 11\. Nog te verfijnen vóór implementatie
+## 11\. Contractbeslissingen en implementatie
 
-* De precieze acceptatiecriteria van US1 tot en met US6 controleren
-tegenover de opdrachtbeschrijving.
-* De entiteiten, relaties en databasevelden per service uitwerken.
-* De request- en response-DTO's en foutcodes vastleggen.
-* De exacte eventstructuren voor `order.confirmed` en
-`order.cancelled` vastleggen.
-* De C4 Level 2-containerdiagrammen en de flows controleren voordat de
-services worden geïmplementeerd.
+De paden, DTO's, validaties, rollen, foutcodes, entiteiten en
+eventpayloads zijn gecontroleerd tegenover de officiële case-opdracht.
+De backend gebruikt de voorgeschreven `X-USER`- en `X-ROLE`-headers; er
+wordt geen echt authenticatiesysteem gebouwd. De exacte keuzes en
+vereenvoudigingen zijn vastgelegd in de gelinkte contract- en
+domeinbestanden.
+
+`openapi.yaml` is de bron voor de frontend. Zodra de week-10 spec wordt
+getagd, wordt die niet gewijzigd zonder de frontend bewust mee aan te
+passen. De controllers, DTO-klassen, entities, repositories,
+RabbitMQ-listeners/publishers en tests moeten nog worden geïmplementeerd.
 
 ## Backend starten met Docker Compose
 
@@ -383,6 +382,14 @@ Start vanuit de map `examenopdracht/backend`:
 ```powershell
 docker compose up --build
 ```
+
+De poorten aan de hostzijde zijn standaard `8080` (Gateway), `8761`
+(Eureka), `8888` (Config), `5672` (RabbitMQ) en `15672` (RabbitMQ
+beheer). Je kunt ze aanpassen door `backend/.env.example` naar `.env`
+te kopiëren en de gewenste variabelen te wijzigen. Compose leest `.env`
+automatisch vanuit de backendmap; niet-ingestelde poorten behouden hun
+standaardwaarde. Alleen de hostpoorten veranderen; de containerpoorten
+voor communicatie tussen services blijven vast.
 
 Dit bouwt en start de Gateway, alle services, vier afzonderlijke
 PostgreSQL-databases en RabbitMQ. De API Gateway is bereikbaar op

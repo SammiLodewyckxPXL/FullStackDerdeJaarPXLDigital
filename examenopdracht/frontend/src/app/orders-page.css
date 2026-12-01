@@ -1,0 +1,60 @@
+.order-list {
+  display: grid;
+  gap: 18px;
+}
+
+.order-card {
+  padding: 22px 24px;
+}
+
+.order-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-head h3 {
+  margin-top: 6px;
+  font-size: 20px;
+}
+
+.order-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  padding: 18px 0;
+}
+
+.order-body h4 {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.order-body ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+.order-body p {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+.order-body small {
+  color: var(--muted);
+}
+
+.order-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
