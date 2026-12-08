@@ -38,6 +38,10 @@ eureka:
 delivery:
   default-driver-id: af91770f-43d6-4fef-95a9-1d3f25f17e25
 
+demo:
+  seed:
+    horizon-months: ${DEMO_SEED_HORIZON_MONTHS:3}
+
 management:
   tracing:
     sampling:

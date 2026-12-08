@@ -26,9 +26,6 @@ public class InventorySeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (stock.count() > 0) {
-            return;
-        }
         List<SeedStock> items = List.of(
                 new SeedStock("ab41d04d-18dd-4b7f-bfee-bf37b5f0619f", "Pasta", Unit.g, "1200", "1500"),
                 new SeedStock("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "Basilicum", Unit.g, "1000", "200"),
@@ -51,10 +48,19 @@ public class InventorySeeder implements ApplicationRunner {
         );
 
         for (SeedStock entry : items) {
-            StockItem item = new StockItem(UUID.fromString(entry.id()), entry.name(), entry.unit());
-            item.setQuantityOnHand(new BigDecimal(entry.onHand()));
-            item.setReorderThreshold(new BigDecimal(entry.threshold()));
-            stock.save(item);
+            UUID ingredientId = UUID.fromString(entry.id());
+            StockItem item = stock.findById(ingredientId).orElse(null);
+            if (item == null) {
+                item = new StockItem(ingredientId, entry.name(), entry.unit());
+                item.setQuantityOnHand(new BigDecimal(entry.onHand()));
+                item.setReorderThreshold(new BigDecimal(entry.threshold()));
+                stock.save(item);
+                continue;
+            }
+            if (item.getQuantityOnHand().compareTo(item.getReorderThreshold()) < 0
+                    || item.available().compareTo(BigDecimal.ZERO) <= 0) {
+                item.setQuantityOnHand(new BigDecimal(entry.onHand()));
+            }
         }
     }
 

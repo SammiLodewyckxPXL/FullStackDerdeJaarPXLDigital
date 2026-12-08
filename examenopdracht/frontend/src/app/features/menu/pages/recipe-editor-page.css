@@ -1,0 +1,95 @@
+.editor-form {
+  display: grid;
+  gap: 28px;
+}
+
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.field small.field-error,
+.field-error {
+  color: var(--danger);
+}
+
+.ingredients-section {
+  display: grid;
+  gap: 16px;
+}
+
+.section-heading,
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.section-heading h2 {
+  margin-top: 5px;
+  font-size: 24px;
+}
+
+.ingredient-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(120px, 1fr) minmax(100px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfbf8;
+}
+
+.remove-ingredient {
+  margin-bottom: 1px;
+  padding: 11px 12px;
+}
+
+.form-actions {
+  justify-content: flex-end;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 750px) {
+  .page-head,
+  .section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ingredient-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .form-grid,
+  .ingredient-row {
+    grid-template-columns: 1fr;
+  }
+
+  .field-wide {
+    grid-column: auto;
+  }
+}

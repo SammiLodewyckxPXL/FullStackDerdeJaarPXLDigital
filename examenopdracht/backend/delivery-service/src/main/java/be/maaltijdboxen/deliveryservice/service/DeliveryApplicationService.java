@@ -157,8 +157,13 @@ public class DeliveryApplicationService {
         if (stops.findByOrderId(orderId).isPresent()) {
             return;
         }
-        if (slots.lockById(deliverySlotId).isEmpty()) {
+        DeliverySlot slot = slots.lockById(deliverySlotId).orElse(null);
+        if (slot == null) {
             log.warn("Kan stop niet inplannen: onbekend leverslot {} voor order {}", deliverySlotId, orderId);
+            return;
+        }
+        if (availableCapacity(slot) <= 0) {
+            log.warn("Kan stop niet inplannen: leverslot {} is vol voor order {}", deliverySlotId, orderId);
             return;
         }
         DeliveryRun run = runs.findFirstByDeliverySlotId(deliverySlotId)

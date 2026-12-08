@@ -1,0 +1,52 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">US1 · MEDEWERKER</p>
+      <h1 class="page-title">Recepten beheren</h1>
+      <p class="lead">Voeg recepten met hun ingrediënten toe of pas het aanbod van een week aan.</p>
+    </div>
+    <a class="btn btn-primary" [routerLink]="['/recipes/manage/new']"
+      [queryParams]="{ weekStartDate: weekStartDate() }">＋ Nieuw recept</a>
+  </section>
+
+  <section class="week-picker card card-pad">
+    <label class="field">
+      Weekmenu vanaf maandag
+      <input type="date" [value]="weekStartDate()" (change)="changeWeek($any($event.target).value)" />
+    </label>
+    @if (weekError()) {
+      <p class="field-error" role="alert">{{ weekError() }}</p>
+    }
+  </section>
+
+  @if (error(); as apiError) {
+    <div class="error-banner" role="alert">
+      <strong>{{ apiError.code }}</strong>
+      <span>{{ apiError.message }}</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="loading">Recepten worden opgehaald…</div>
+  } @else {
+    <div class="recipe-list">
+      @for (recipe of recipes(); track recipe.id) {
+        <article class="recipe-row card">
+          <div>
+            <p class="recipe-type">{{ recipe.category }} · {{ recipe.prepTimeMinutes }} min</p>
+            <h2>{{ recipe.name }}</h2>
+            <p class="description">{{ recipe.description }}</p>
+            <small>{{ recipe.ingredients.length }} ingrediënten · {{ recipe.servings }} personen</small>
+          </div>
+          <a class="btn btn-secondary" [routerLink]="['/recipes/manage', recipe.id, 'edit']"
+            [queryParams]="{ weekStartDate: weekStartDate() }">Pas aan</a>
+        </article>
+      } @empty {
+        <div class="empty-state card">
+          <h3>Geen recepten voor deze week</h3>
+          <p>Voeg het eerste recept toe om het weekmenu op te bouwen.</p>
+        </div>
+      }
+    </div>
+  }
+</app-shell>

@@ -1,9 +1,9 @@
-import { DemoUser } from '../app/models';
+import { DemoUser } from '../app/shared/models/models';
 
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:8080/api',
-  useMockBackend: true,
+  apiUrl: 'http://localhost:8081/api',
+  useMockBackend: false,
   defaultPostalCode: '3500',
   demoUsers: [
     {

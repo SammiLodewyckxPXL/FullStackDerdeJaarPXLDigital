@@ -29,6 +29,10 @@ eureka:
     service-url:
       defaultZone: http://localhost:8761/eureka/
 
+demo:
+  seed:
+    horizon-months: ${DEMO_SEED_HORIZON_MONTHS:3}
+
 management:
   tracing:
     sampling:

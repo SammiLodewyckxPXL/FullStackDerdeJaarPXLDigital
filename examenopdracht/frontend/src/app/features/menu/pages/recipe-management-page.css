@@ -1,0 +1,62 @@
+.week-picker {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.week-picker .field {
+  max-width: 280px;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.recipe-list {
+  display: grid;
+  gap: 14px;
+}
+
+.recipe-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+}
+
+.recipe-row h2 {
+  margin: 5px 0;
+  font-size: 22px;
+}
+
+.recipe-type,
+.recipe-row small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.description {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .page-head,
+  .recipe-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .week-picker {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .week-picker .field {
+    max-width: none;
+  }
+}

@@ -14,7 +14,7 @@ Open daarna `http://localhost:4200`. Kies op de loginpagina een demo-profiel:
 | Profiel | Rol | Toegang |
 | --- | --- | --- |
 | Jamie Vermeulen | `KLANT` | welkom, weekmenu, bestellen, bestellingen |
-| Lien Verhoeven | `MEDEWERKER` | welkom, weekmenu, voorraad |
+| Lien Verhoeven | `MEDEWERKER` | welkom, weekmenu, recepten beheren, voorraad |
 | Tom Peeters | `CHAUFFEUR` | welkom, leveringen |
 
 De demo-authenticatie is bewust nep: er worden geen tokens gebruikt. Elke `HttpClient`-request krijgt via `authInterceptor` de headers `X-USER` en `X-ROLE`. De sessie staat in `sessionStorage`.
@@ -36,6 +36,27 @@ Zet `useMockBackend` op `false` om tegen de echte API Gateway te praten. De fron
 - `authGuard` blokkeert niet-aangemelde gebruikers en controleert optionele `data.roles` per route.
 - `AppShell` toont rolafhankelijke navigatie en een vaste "← Terug naar welkom"-link.
 - Annuleren is optimistisch: `OrdersStore.cancel()` zet het order meteen op `CANCELLED` en herstelt de vorige versie bij een fout.
+- Medewerkers kunnen via **Recepten beheren** recepten voor een gekozen week toevoegen en aanpassen. Ingrediënten, hoeveelheden en eenheden worden per recept ingevuld.
+
+## Mappenstructuur
+
+De code onder `src/app` is gegroepeerd per verantwoordelijkheid:
+
+```text
+app/
+├── core/auth/              # authenticatie, headers en routebeveiliging
+├── features/
+│   ├── auth/pages/         # login
+│   ├── delivery/           # leveringen
+│   ├── inventory/          # voorraad
+│   ├── menu/               # weekmenu en receptenbeheer
+│   ├── orders/              # bestellen en bestellingen opvolgen
+│   └── welcome/             # startpagina per rol
+├── shared/                  # modellen, layout en hulpfuncties
+└── testing/                 # API-mocks en pagina-/service-integratietests
+```
+
+Binnen businessfeatures staan pagina's, API-clients (`data-access`) en SignalStores (`state`) apart. Unit-tests van auth, helpers en stores staan naast de code; cross-feature pagina- en API-tests staan in `testing`.
 
 ## Tests en coverage
 

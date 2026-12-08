@@ -1,4 +1,4 @@
-import { DemoUser } from '../app/models';
+import { DemoUser } from '../app/shared/models/models';
 
 export const environment = {
   production: true,

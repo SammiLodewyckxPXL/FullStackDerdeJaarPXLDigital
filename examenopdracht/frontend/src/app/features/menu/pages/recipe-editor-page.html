@@ -1,0 +1,121 @@
+<app-shell>
+  <section class="page-head">
+    <div>
+      <p class="eyebrow">US1 · MEDEWERKER</p>
+      <h1 class="page-title">{{ recipeId ? 'Recept aanpassen' : 'Nieuw recept' }}</h1>
+      <p class="lead">Vul de receptgegevens en minstens één ingrediënt met hoeveelheid in.</p>
+    </div>
+    <a class="btn btn-secondary" routerLink="/recipes/manage">Terug naar recepten</a>
+  </section>
+
+  @if (error(); as apiError) {
+    <div class="error-banner" role="alert">
+      <strong>{{ apiError.code }}</strong>
+      <span>{{ apiError.message }}</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="loading">Recept wordt opgehaald…</div>
+  } @else {
+    <form class="editor-form card card-pad" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-grid">
+        <label class="field">
+          Naam *
+          <input formControlName="name" autocomplete="off" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <small class="field-error">Vul de naam van het recept in.</small>
+          }
+        </label>
+        <label class="field">
+          Categorie *
+          <input formControlName="category" placeholder="Bijv. Vegetarisch" />
+          @if (form.controls.category.touched && form.controls.category.invalid) {
+            <small class="field-error">Vul een categorie in.</small>
+          }
+        </label>
+        <label class="field">
+          Bereidingstijd (minuten) *
+          <input type="number" min="1" step="1" formControlName="prepTimeMinutes" />
+        </label>
+        <label class="field">
+          Aantal personen *
+          <input type="number" min="1" step="1" formControlName="servings" />
+        </label>
+        <label class="field">
+          Afbeelding (URL of naam)
+          <input formControlName="image" />
+        </label>
+        <label class="field">
+          Weekmenu vanaf maandag *
+          <input type="date" formControlName="weekStartDate" />
+          @if (form.controls.weekStartDate.touched && form.controls.weekStartDate.hasError('monday')) {
+            <small class="field-error">De startdatum moet een geldige maandag zijn.</small>
+          }
+        </label>
+        <label class="field field-wide">
+          Beschrijving
+          <textarea rows="3" formControlName="description"></textarea>
+        </label>
+        <label class="field">
+          Allergenen
+          <input formControlName="allergens" placeholder="Bijv. gluten, melk" />
+          <small>Scheid meerdere waarden met komma's.</small>
+        </label>
+        <label class="field">
+          Tags
+          <input formControlName="tags" placeholder="Bijv. snel, favoriet" />
+          <small>Scheid meerdere waarden met komma's.</small>
+        </label>
+      </div>
+
+      <section class="ingredients-section" formArrayName="ingredients">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SAMENSTELLING</p>
+            <h2>Ingrediënten</h2>
+          </div>
+          <button class="btn btn-secondary" type="button" (click)="addIngredient()">＋ Ingrediënt</button>
+        </div>
+
+        @for (ingredient of ingredients.controls; track $index; let index = $index) {
+          <div class="ingredient-row" [formGroupName]="index">
+            <label class="field">
+              Ingrediënt *
+              <input formControlName="name" placeholder="Bijv. Pasta" />
+            </label>
+            <label class="field">
+              Hoeveelheid *
+              <input type="number" min="0.01" step="any" formControlName="quantity" />
+            </label>
+            <label class="field">
+              Eenheid *
+              <select formControlName="unit">
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+                <option value="stuk">stuk</option>
+              </select>
+            </label>
+            <button
+              class="btn btn-danger remove-ingredient"
+              type="button"
+              [disabled]="ingredients.length === 1"
+              [attr.aria-label]="'Verwijder ingrediënt ' + (index + 1)"
+              (click)="removeIngredient(index)"
+            >Verwijder</button>
+          </div>
+        }
+        @if (ingredients.touched && ingredients.invalid) {
+          <p class="field-error" role="alert">Voeg minstens één ingrediënt toe met een naam en positieve hoeveelheid.</p>
+        }
+      </section>
+
+      <div class="form-actions">
+        <a class="btn btn-secondary" routerLink="/recipes/manage">Annuleren</a>
+        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Opslaan…' : recipeId ? 'Wijzigingen opslaan' : 'Recept toevoegen' }}
+        </button>
+      </div>
+    </form>
+  }
+</app-shell>

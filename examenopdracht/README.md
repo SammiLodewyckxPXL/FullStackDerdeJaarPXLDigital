@@ -373,7 +373,29 @@ domeinbestanden.
 `openapi.yaml` is de bron voor de frontend. Zodra de week-10 spec wordt
 getagd, wordt die niet gewijzigd zonder de frontend bewust mee aan te
 passen. De controllers, DTO-klassen, entities, repositories,
-RabbitMQ-listeners/publishers en tests moeten nog worden geïmplementeerd.
+RabbitMQ-listeners/publishers en tests zijn voor US1-US6 geïmplementeerd.
+De services bevatten demo-seeddata zodat het weekmenu, de voorraad, de
+leverslots en de bestellingen meteen bruikbaar zijn.
+
+### Demo-seeddata
+
+De seeders zijn idempotent: bij elke opstart worden ontbrekende gegevens
+aangevuld zonder bestaande records te overschrijven of te dupliceren.
+
+* **Recipe Service** maakt de zes vaste demo-recepten aan en vult voor de
+  huidige week tot en met drie maanden vooruit elke week met die zes
+  recepten.
+* **Delivery Service** maakt voor elke dag van vandaag tot en met drie
+  maanden vooruit twee leverslots (17:00-19:00 en 19:00-21:00) en seedt
+  één demo-leverrit met stop voor de chauffeur.
+* **Inventory Service** vult ontbrekende voorraaditems aan en vult een
+  item opnieuw aan wanneer de voorraad onder de drempel zakt.
+* **Order Service** seedt twee demo-bestellingen voor de vaste klant.
+
+De horizon is instelbaar met `DEMO_SEED_HORIZON_MONTHS` (standaard `3`).
+Per service kan seeden worden uitgeschakeld met `RECIPE_SEED_ENABLED`,
+`DELIVERY_SEED_ENABLED`, `INVENTORY_SEED_ENABLED` of
+`ORDER_SEED_ENABLED` (standaard `true`).
 
 ## Backend starten met Docker Compose
 

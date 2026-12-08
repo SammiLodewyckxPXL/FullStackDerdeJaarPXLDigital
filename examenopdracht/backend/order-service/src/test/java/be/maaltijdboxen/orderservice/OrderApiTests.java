@@ -129,8 +129,8 @@ class OrderApiTests {
 
         List<OutboxEvent> events = outboxEventRepository.findAll();
         assertThat(events).hasSize(1);
-        assertThat(events.getFirst().getEventType()).isEqualTo("order.confirmed");
-        JsonNode eventData = jsonMapper.readTree(events.getFirst().getPayload()).path("data");
+        assertThat(events.get(0).getEventType()).isEqualTo("order.confirmed");
+        JsonNode eventData = jsonMapper.readTree(events.get(0).getPayload()).path("data");
         assertThat(eventData.path("ingredientRequirements").get(0).path("quantity").asInt()).isEqualTo(700);
         verify(rabbitTemplate, atLeastOnce()).send(eq("mealbox.events"), eq("order.confirmed"), any(Message.class));
 

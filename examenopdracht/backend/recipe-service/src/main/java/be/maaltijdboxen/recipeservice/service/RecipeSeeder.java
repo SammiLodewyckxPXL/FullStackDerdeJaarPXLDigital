@@ -12,6 +12,7 @@ import be.maaltijdboxen.recipeservice.repo.IngredientRepository;
 import be.maaltijdboxen.recipeservice.repo.MenuItemRepository;
 import be.maaltijdboxen.recipeservice.repo.MenuWeekRepository;
 import be.maaltijdboxen.recipeservice.repo.RecipeRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -20,8 +21,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 @ConditionalOnProperty(name = "recipe.seed.enabled", havingValue = "true", matchIfMissing = true)
@@ -31,25 +40,93 @@ public class RecipeSeeder implements ApplicationRunner {
     private final IngredientRepository ingredients;
     private final MenuWeekRepository weeks;
     private final MenuItemRepository menuItems;
+    private final int horizonMonths;
 
     public RecipeSeeder(RecipeRepository recipes, IngredientRepository ingredients,
-                        MenuWeekRepository weeks, MenuItemRepository menuItems) {
+                        MenuWeekRepository weeks, MenuItemRepository menuItems,
+                        @Value("${demo.seed.horizon-months:3}") int horizonMonths) {
         this.recipes = recipes;
         this.ingredients = ingredients;
         this.weeks = weeks;
         this.menuItems = menuItems;
+        this.horizonMonths = Math.max(1, horizonMonths);
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (recipes.count() > 0) {
+        List<SeedRecipe> seed = seedRecipes();
+        for (SeedRecipe entry : seed) {
+            createRecipeIfMissing(entry);
+        }
+
+        Map<UUID, Recipe> byId = recipes.findAllById(
+                        seed.stream().map(entry -> UUID.fromString(entry.id())).toList())
+                .stream()
+                .collect(Collectors.toMap(Recipe::getId, Function.identity()));
+
+        LocalDate today = LocalDate.now(WeekDates.BRUSSELS);
+        LocalDate horizonEnd = today.plusMonths(horizonMonths);
+        LocalDate firstWeek = WeekDates.currentWeekStart();
+        for (LocalDate weekStart = firstWeek;
+             !weekStart.isAfter(horizonEnd);
+             weekStart = weekStart.plusWeeks(1)) {
+            fillWeek(weekStart, seed, byId,
+                    (int) ChronoUnit.WEEKS.between(firstWeek, weekStart));
+        }
+    }
+
+    private void createRecipeIfMissing(SeedRecipe entry) {
+        UUID recipeId = UUID.fromString(entry.id());
+        if (recipes.existsById(recipeId)) {
             return;
         }
-        LocalDate weekStart = WeekDates.currentWeekStart();
-        MenuWeek week = weeks.findById(weekStart).orElseGet(() -> weeks.save(new MenuWeek(weekStart)));
+        Recipe recipe = new Recipe(recipeId);
+        recipe.setName(entry.name());
+        recipe.setDescription(entry.description());
+        recipe.setImage(entry.image());
+        recipe.setCategory(entry.category());
+        recipe.setPrepTimeMinutes(entry.prepTimeMinutes());
+        recipe.setServings(entry.servings());
+        recipe.replaceAllergens(entry.allergens());
+        recipe.replaceTags(entry.tags());
+        for (SeedIngredient ing : entry.ingredients()) {
+            String normalized = IngredientNames.normalize(ing.name());
+            Ingredient ingredient = ingredients.findByNormalizedNameAndUnit(normalized, ing.unit())
+                    .orElseGet(() -> ingredients.save(new Ingredient(
+                            UUID.fromString(ing.id()), ing.name(), normalized, ing.unit())));
+            recipe.getIngredients().add(new RecipeIngredient(
+                    UUID.randomUUID(), recipe, ingredient, new BigDecimal(ing.quantity()), ing.unit()));
+        }
+        recipes.save(recipe);
+    }
 
-        List<SeedRecipe> seed = List.of(
+    private void fillWeek(LocalDate weekStart, List<SeedRecipe> seed,
+                          Map<UUID, Recipe> byId, int weekIndex) {
+        MenuWeek week = weeks.findById(weekStart).orElseGet(() -> weeks.save(new MenuWeek(weekStart)));
+        List<MenuItem> existing = menuItems.findByMenuWeek_WeekStartDateOrderByPositionAsc(weekStart);
+        Set<UUID> attached = existing.stream()
+                .map(item -> item.getRecipe().getId())
+                .collect(Collectors.toCollection(HashSet::new));
+        int position = existing.size();
+
+        List<SeedRecipe> rotation = new ArrayList<>(seed);
+        if (!rotation.isEmpty()) {
+            Collections.rotate(rotation, -Math.floorMod(weekIndex, rotation.size()));
+        }
+
+        for (SeedRecipe entry : rotation) {
+            UUID recipeId = UUID.fromString(entry.id());
+            Recipe recipe = byId.get(recipeId);
+            if (recipe == null || !attached.add(recipeId)) {
+                continue;
+            }
+            menuItems.save(new MenuItem(UUID.randomUUID(), week, recipe, ++position));
+        }
+    }
+
+    private List<SeedRecipe> seedRecipes() {
+        return List.of(
                 new SeedRecipe(
                         "31b7b14a-39bd-4b37-8aa4-5946c5a74b90",
                         "Pasta pesto",
@@ -117,29 +194,6 @@ public class RecipeSeeder implements ApplicationRunner {
                                 new SeedIngredient("cccccccc-dddd-4eee-8fff-000000000000", "Pompoenzaden", "30", Unit.g)
                         ))
         );
-
-        int position = 1;
-        for (SeedRecipe entry : seed) {
-            Recipe recipe = new Recipe(UUID.fromString(entry.id()));
-            recipe.setName(entry.name());
-            recipe.setDescription(entry.description());
-            recipe.setImage(entry.image());
-            recipe.setCategory(entry.category());
-            recipe.setPrepTimeMinutes(entry.prepTimeMinutes());
-            recipe.setServings(entry.servings());
-            recipe.replaceAllergens(entry.allergens());
-            recipe.replaceTags(entry.tags());
-            for (SeedIngredient ing : entry.ingredients()) {
-                String normalized = IngredientNames.normalize(ing.name());
-                Ingredient ingredient = ingredients.findByNormalizedNameAndUnit(normalized, ing.unit())
-                        .orElseGet(() -> ingredients.save(new Ingredient(
-                                UUID.fromString(ing.id()), ing.name(), normalized, ing.unit())));
-                recipe.getIngredients().add(new RecipeIngredient(
-                        UUID.randomUUID(), recipe, ingredient, new BigDecimal(ing.quantity()), ing.unit()));
-            }
-            recipes.save(recipe);
-            menuItems.save(new MenuItem(UUID.randomUUID(), week, recipe, position++));
-        }
     }
 
     private record SeedIngredient(String id, String name, String quantity, Unit unit) {
