@@ -12,11 +12,25 @@
 
 - Niets gedaan.
 
+## Week 3 – Full-stack implementatie
+
+- **Gedaan:** De businessfunctionaliteit voor US1–US6 is uitgewerkt in Recipe, Order, Inventory, Delivery en Notification Service, met eigen gegevensopslag per service en API-endpoints via de Gateway.
+- **Communicatie:** Bestellingen controleren recept, voorraad en leverslot synchroon; bevestigingen, annuleringen en leverstatussen worden via RabbitMQ-events verwerkt. Consumers verwerken events idempotent.
+- **Beslissing:** De API-contracten, DTO's, rollen en servicelogica zijn afgestemd op `openapi.yaml`; Notification bewaart geen databasegegevens.
+- **Documentatie en verificatie:** `API-CONTRACT.md` en `DOMAIN-MODEL.md` beschrijven de endpoints, entiteiten en events. De services hebben API- en integratietests en kunnen met Docker Compose gestart worden.
+
+## Week 4 – Receptenbeheer en demo-opzet
+
+- **Gedaan:** Medewerkers kunnen recepten aanmaken en aanpassen, inclusief ingrediënten, hoeveelheden, allergenen, tags en de week waarin het recept wordt aangeboden.
+- **Frontend:** De medewerkerinterface heeft een receptenoverzicht per week en een formulier voor toevoegen en aanpassen; de routes zijn rolbeveiligd.
+- **Demo-opzet:** De seeders vullen recepten en weekmenu's, voorraad, leverslots en demo-bestellingen idempotent aan. De seederhorizon en het seeden per service zijn instelbaar.
+- **Structuur en verificatie:** De Angular-code is per feature ingedeeld, met gedeelde onderdelen en tests apart. Seeder-, API- en frontendtests zijn toegevoegd of bijgewerkt.
+
 ## Contract- en domeinbeslissingen
 
 - **Casecriteria gecontroleerd:** US1 bevat weekmenu lezen én receptbeheer door medewerkers; US3 vraagt een lijst eigen bestellingen; US2 vraagt een synchrone voorraad- en slotcontrole; US5 moet ook Order Service op de hoogte brengen van de leverstatus.
 - **API-contract:** `openapi.yaml` is de machineleesbare contractbron. `X-USER` en `X-ROLE` vormen de oefen-authenticatie; echte verificatie of tokens zijn volgens de case niet nodig.
 - **Domeingrenzen:** geen Customer Service; Order bewaart het afleveradres als bestelsnapshot. Delivery bewaart een eigen snapshot voor route-uitvoering. IDs over servicegrenzen zijn waarden, geen gedeelde databaseforeign keys.
 - **Events:** `order.confirmed` heeft drie queues (Inventory, Delivery, Notification). `order.cancelled` geeft reservaties vrij en annuleert stops. `delivery.status.changed` actualiseert Order en laat Inventory/Notification reageren.
-- **Vereenvoudiging:** Notification bewaart geen gegevens en logt meldingen; routeoptimalisatie en echte e-mail zijn buiten scope. De volledige implementatie en tests staan nog open.
+- **Vereenvoudiging:** Notification bewaart geen gegevens en logt meldingen; routeoptimalisatie en echte e-mail zijn buiten scope. De kernfunctionaliteit voor US1–US6 en bijbehorende tests zijn geïmplementeerd.
 
