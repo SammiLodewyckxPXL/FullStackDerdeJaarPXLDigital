@@ -4,12 +4,15 @@ import be.maaltijdboxen.deliveryservice.domain.DeliverySlot;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryStop;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryStopStatus;
 import be.maaltijdboxen.deliveryservice.messaging.DeliveryEventListener;
+import be.maaltijdboxen.deliveryservice.messaging.DeliveryOutboxPublisher;
+import be.maaltijdboxen.deliveryservice.repo.DeliveryOutboxEventRepository;
 import be.maaltijdboxen.deliveryservice.repo.DeliveryRunRepository;
 import be.maaltijdboxen.deliveryservice.repo.DeliverySlotRepository;
 import be.maaltijdboxen.deliveryservice.repo.DeliveryStopRepository;
 import be.maaltijdboxen.deliveryservice.repo.ProcessedEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +31,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,7 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "delivery.outbox.poll-delay-ms=3600000")
 @AutoConfigureMockMvc
 class DeliveryApiTests {
 
@@ -60,6 +65,12 @@ class DeliveryApiTests {
     private ProcessedEventRepository processedEventRepository;
 
     @Autowired
+    private DeliveryOutboxEventRepository outboxEventRepository;
+
+    @Autowired
+    private DeliveryOutboxPublisher outboxPublisher;
+
+    @Autowired
     private DeliveryEventListener eventListener;
 
     @MockitoBean
@@ -69,6 +80,7 @@ class DeliveryApiTests {
     void setup() {
         runRepository.deleteAll();
         processedEventRepository.deleteAll();
+        outboxEventRepository.deleteAll();
         slotRepository.deleteAll();
     }
 
@@ -242,5 +254,53 @@ class DeliveryApiTests {
                         .header("X-ROLE", "KLANT"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void leverstatusEventBlijftInOutboxAlsRabbitMqNietBeschikbaarIs() throws Exception {
+        UUID slotId = UUID.randomUUID();
+        slotRepository.save(new DeliverySlot(slotId, LocalDate.of(2026, 12, 3),
+                LocalTime.of(17, 0), LocalTime.of(19, 0), Set.of("3500"), 1));
+        UUID orderId = UUID.randomUUID();
+        eventListener.onOrderConfirmed("""
+                {
+                  "eventId": "%s",
+                  "data": {
+                    "orderId": "%s",
+                    "customerId": "%s",
+                    "deliverySlotId": "%s",
+                    "deliveryAddress": {
+                      "recipientName": "An Voorbeeld",
+                      "street": "Stationsstraat",
+                      "houseNumber": "10",
+                      "postalCode": "3500",
+                      "city": "Hasselt"
+                    }
+                  }
+                }
+                """.formatted(UUID.randomUUID(), orderId, KLANT, slotId).getBytes(StandardCharsets.UTF_8));
+        DeliveryStop stop = stopRepository.findByOrderId(orderId).orElseThrow();
+        doThrow(new AmqpException("RabbitMQ tijdelijk niet bereikbaar"))
+                .when(rabbitTemplate).send(eq("mealbox.events"), eq("delivery.status.changed"), any(Message.class));
+
+        mockMvc.perform(patch("/api/deliveries/" + stop.getId() + "/status")
+                        .header("X-USER", CHAUFFEUR)
+                        .header("X-ROLE", "CHAUFFEUR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"IN_DELIVERY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_DELIVERY"));
+
+        var pendingEvent = outboxEventRepository.findAll().stream().findFirst().orElseThrow();
+        assertThat(pendingEvent.getEventType()).isEqualTo("delivery.status.changed");
+        assertThat(pendingEvent.getPublishedAt()).isNull();
+        assertThat(pendingEvent.getAttempts()).isEqualTo(1);
+
+        reset(rabbitTemplate);
+        outboxPublisher.publishPending();
+
+        var retriedEvent = outboxEventRepository.findById(pendingEvent.getEventId()).orElseThrow();
+        assertThat(retriedEvent.getPublishedAt()).isNotNull();
+        assertThat(retriedEvent.getAttempts()).isEqualTo(1);
     }
 }

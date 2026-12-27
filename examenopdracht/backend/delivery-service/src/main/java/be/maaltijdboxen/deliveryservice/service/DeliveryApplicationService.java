@@ -8,13 +8,16 @@ import be.maaltijdboxen.deliveryservice.api.DeliveryDtos.DeliverySlotResponse;
 import be.maaltijdboxen.deliveryservice.api.DeliveryDtos.DeliveryStopResponse;
 import be.maaltijdboxen.deliveryservice.api.DeliveryDtos.SlotAvailabilityResponse;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryAddress;
+import be.maaltijdboxen.deliveryservice.domain.DeliveryOutboxEvent;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryRun;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryRunStatus;
 import be.maaltijdboxen.deliveryservice.domain.DeliverySlot;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryStop;
 import be.maaltijdboxen.deliveryservice.domain.DeliveryStopStatus;
 import be.maaltijdboxen.deliveryservice.domain.ProcessedEvent;
+import be.maaltijdboxen.deliveryservice.messaging.DeliveryOutboxPublisher;
 import be.maaltijdboxen.deliveryservice.messaging.MessagingNames;
+import be.maaltijdboxen.deliveryservice.repo.DeliveryOutboxEventRepository;
 import be.maaltijdboxen.deliveryservice.repo.DeliveryRunRepository;
 import be.maaltijdboxen.deliveryservice.repo.DeliverySlotRepository;
 import be.maaltijdboxen.deliveryservice.repo.DeliveryStopRepository;
@@ -22,10 +25,6 @@ import be.maaltijdboxen.deliveryservice.repo.ProcessedEventRepository;
 import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageBuilder;
-import org.springframework.amqp.core.MessageProperties;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -36,7 +35,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -54,7 +52,8 @@ public class DeliveryApplicationService {
     private final DeliveryRunRepository runs;
     private final DeliveryStopRepository stops;
     private final ProcessedEventRepository processedEvents;
-    private final RabbitTemplate rabbitTemplate;
+    private final DeliveryOutboxEventRepository outboxEvents;
+    private final DeliveryOutboxPublisher outboxPublisher;
     private final JsonMapper jsonMapper;
     private final ObjectProvider<Tracer> tracer;
     private final UUID defaultDriverId;
@@ -63,7 +62,8 @@ public class DeliveryApplicationService {
                                       DeliveryRunRepository runs,
                                       DeliveryStopRepository stops,
                                       ProcessedEventRepository processedEvents,
-                                      RabbitTemplate rabbitTemplate,
+                                      DeliveryOutboxEventRepository outboxEvents,
+                                      DeliveryOutboxPublisher outboxPublisher,
                                       JsonMapper jsonMapper,
                                       ObjectProvider<Tracer> tracer,
                                       @Value("${delivery.default-driver-id}") UUID defaultDriverId) {
@@ -71,7 +71,8 @@ public class DeliveryApplicationService {
         this.runs = runs;
         this.stops = stops;
         this.processedEvents = processedEvents;
-        this.rabbitTemplate = rabbitTemplate;
+        this.outboxEvents = outboxEvents;
+        this.outboxPublisher = outboxPublisher;
         this.jsonMapper = jsonMapper;
         this.tracer = tracer;
         this.defaultDriverId = defaultDriverId;
@@ -144,8 +145,11 @@ public class DeliveryApplicationService {
         updateRunStatus(run);
 
         Instant now = Instant.now();
-        String payload = buildStatusChangedEvent(stop, run.getDriverId(), nextStatus, now);
-        publishStatusChangedAfterCommit(payload);
+        UUID eventId = UUID.randomUUID();
+        String payload = buildStatusChangedEvent(eventId, stop, run.getDriverId(), nextStatus, now);
+        outboxEvents.save(new DeliveryOutboxEvent(
+                eventId, MessagingNames.ROUTING_DELIVERY_STATUS_CHANGED, payload, now));
+        publishPendingAfterCommit();
 
         return toStopResponse(stop);
     }
@@ -208,8 +212,8 @@ public class DeliveryApplicationService {
         return Math.max(0, slot.getCapacity() - (int) activeCount);
     }
 
-    private String buildStatusChangedEvent(DeliveryStop stop, UUID driverId, DeliveryStopStatus status, Instant changedAt) {
-        UUID eventId = UUID.randomUUID();
+    private String buildStatusChangedEvent(UUID eventId, DeliveryStop stop, UUID driverId,
+                                           DeliveryStopStatus status, Instant changedAt) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("orderId", stop.getOrderId());
         data.put("deliveryStopId", stop.getId());
@@ -227,27 +231,16 @@ public class DeliveryApplicationService {
         return jsonMapper.writeValueAsString(envelope);
     }
 
-    private void publishStatusChangedAfterCommit(String payload) {
-        Runnable send = () -> {
-            try {
-                Message message = MessageBuilder
-                        .withBody(payload.getBytes(StandardCharsets.UTF_8))
-                        .setContentType(MessageProperties.CONTENT_TYPE_JSON)
-                        .build();
-                rabbitTemplate.send(MessagingNames.EXCHANGE, MessagingNames.ROUTING_DELIVERY_STATUS_CHANGED, message);
-            } catch (RuntimeException ex) {
-                log.warn("Kan delivery.status.changed event niet naar RabbitMQ sturen: {}", ex.getMessage());
-            }
-        };
+    private void publishPendingAfterCommit() {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    send.run();
+                    outboxPublisher.publishPending();
                 }
             });
         } else {
-            send.run();
+            outboxPublisher.publishPending();
         }
     }
 

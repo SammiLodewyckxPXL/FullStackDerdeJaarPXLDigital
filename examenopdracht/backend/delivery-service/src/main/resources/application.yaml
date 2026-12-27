@@ -37,6 +37,8 @@ eureka:
 
 delivery:
   default-driver-id: af91770f-43d6-4fef-95a9-1d3f25f17e25
+  outbox:
+    poll-delay-ms: ${DELIVERY_OUTBOX_POLL_DELAY_MS:2000}
 
 demo:
   seed:
