@@ -30,6 +30,46 @@ spring:
               predicates:
                 - Path=/api/deliveries,/api/deliveries/**
 
+            - id: recipe-openapi
+              uri: lb://recipe-service
+              predicates:
+                - Path=/openapi/recipe
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: order-openapi
+              uri: lb://order-service
+              predicates:
+                - Path=/openapi/order
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: inventory-openapi
+              uri: lb://inventory-service
+              predicates:
+                - Path=/openapi/inventory
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: delivery-openapi
+              uri: lb://delivery-service
+              predicates:
+                - Path=/openapi/delivery
+              filters:
+                - SetPath=/v3/api-docs
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: recipe-service
+        url: /openapi/recipe
+      - name: order-service
+        url: /openapi/order
+      - name: inventory-service
+        url: /openapi/inventory
+      - name: delivery-service
+        url: /openapi/delivery
+
 server:
   port: 8080
 

@@ -399,17 +399,17 @@ Per service kan seeden worden uitgeschakeld met `RECIPE_SEED_ENABLED`,
 
 ## Backend starten met Docker Compose
 
-Start vanuit de map `examenopdracht/backend`:
+Start vanuit de repositoryroot (`examenopdracht`):
 
 ```powershell
 docker compose up --build
 ```
 
-De poorten aan de hostzijde zijn standaard `8080` (Gateway), `8761`
+De root-Compose-file is [docker-compose.yml](docker-compose.yml); de bestaande backend-Compose-file blijft ook beschikbaar in [backend/docker-compose.yml](backend/docker-compose.yml). De poorten aan de hostzijde zijn standaard `8080` (Gateway), `8761`
 (Eureka), `8888` (Config), `5672` (RabbitMQ) en `15672` (RabbitMQ
 beheer). Je kunt ze aanpassen door `backend/.env.example` naar `.env`
-te kopiëren en de gewenste variabelen te wijzigen. Compose leest `.env`
-automatisch vanuit de backendmap; niet-ingestelde poorten behouden hun
+te kopiëren naar `.env` in de repositoryroot en de gewenste variabelen te wijzigen. Compose leest `.env`
+automatisch vanuit de repositoryroot; niet-ingestelde poorten behouden hun
 standaardwaarde. Alleen de hostpoorten veranderen; de containerpoorten
 voor communicatie tussen services blijven vast.
 

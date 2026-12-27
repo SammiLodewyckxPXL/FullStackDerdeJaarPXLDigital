@@ -26,6 +26,12 @@
 - **Demo-opzet:** De seeders vullen recepten en weekmenu's, voorraad, leverslots en demo-bestellingen idempotent aan. De seederhorizon en het seeden per service zijn instelbaar.
 - **Structuur en verificatie:** De Angular-code is per feature ingedeeld, met gedeelde onderdelen en tests apart. Seeder-, API- en frontendtests zijn toegevoegd of bijgewerkt.
 
+## Week 5 – PostgreSQL-integratie en leverstatus-outbox
+
+- **Testen:** Delivery heeft een Testcontainers-integratietest die JPA-relaties en adresvelden opslaat en terugleest op echte PostgreSQL. De bestaande snelle API-tests blijven H2 gebruiken.
+- **Betrouwbaarheid:** Leverstatus en `delivery.status.changed` worden atomair in de Delivery-database opgeslagen. Een periodieke outbox-publisher probeert bij brokeruitval opnieuw; event-ID's ondersteunen idempotente verwerking.
+- **Verificatie:** De Delivery API-tests slagen, inclusief een foutscenario waarin RabbitMQ faalt en het event later opnieuw wordt verzonden. De Testcontainers-test vereist een beschikbare Docker-engine.
+
 ## Contract- en domeinbeslissingen
 
 - **Casecriteria gecontroleerd:** US1 bevat weekmenu lezen én receptbeheer door medewerkers; US3 vraagt een lijst eigen bestellingen; US2 vraagt een synchrone voorraad- en slotcontrole; US5 moet ook Order Service op de hoogte brengen van de leverstatus.

@@ -86,6 +86,7 @@ voorraad via de medewerker verhoogt `quantityOnHand`.
 | `DeliveryRun` | `id`, `deliverySlotId`, `driverId`, `status` | Eén slot kan meerdere runs hebben; `driverId` komt uit de identity-header. |
 | `DeliveryStop` | `id`, `deliveryRunId`, `orderId`, `customerId`, afleveradresvelden, `position`, `status` | FK naar DeliveryRun; order/customer IDs zijn extern. Eén stop per order. |
 | `ProcessedEvent` | `eventId`, `processedAt` | Uniek event-ID voorkomt dubbele stopaanmaak of annulering. |
+| `DeliveryOutboxEvent` | `eventId`, `eventType`, `payload`, `occurredAt`, `publishedAt`, `attempts` | Technische tabel; leverstatus en `delivery.status.changed` worden samen opgeslagen. Een publisher probeert niet-verzonden events opnieuw. |
 
 Een stop bevat hetzelfde minimale afleveradres-snapshot als de Order. Dit
 is een bewuste duplicatie: Delivery Service moet een route kunnen

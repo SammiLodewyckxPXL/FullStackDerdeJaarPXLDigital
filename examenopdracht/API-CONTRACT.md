@@ -299,8 +299,12 @@ Order werkt de bestelling bij; Inventory verbruikt de reservatie bij
 ### Betrouwbaarheid en tracing
 
 Order schrijft de bestelling en een `OutboxEvent` in dezelfde
-databasetransactie. Een publisher probeert outbox-events opnieuw te
-versturen; een uitgevallen consumer vertraagt het HTTP-antwoord niet.
+databasetransactie. Delivery schrijft de gewijzigde leverstatus en een
+`DeliveryOutboxEvent` in dezelfde databasetransactie. Beide publishers
+proberen niet-verzonden events periodiek opnieuw te versturen; een
+uitgevallen consumer vertraagt de HTTP-aanvraag niet. Een event kan bij
+een onduidelijke brokerbevestiging opnieuw aankomen, daarom verwerken
+consumers dubbele `eventId`'s idempotent.
 Consumers bewaren verwerkte `eventId`'s in hun eigen database en
 verwerken duplicaten niet opnieuw. Notification heeft conform de case
 geen database en logt daarom alleen `eventId` plus de melding; er wordt
